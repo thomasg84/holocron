@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Holocron – mon roster SWGOH</title>
+<meta name="theme-color" content="#0a0f1a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 2 36 11v18L20 38 4 29V11z' fill='%231d2a45' stroke='%23f5c542' stroke-width='2'/%3E%3Cpath d='M20 10 28 15v10l-8 5-8-5V15z' fill='%23f5c542'/%3E%3C/svg%3E">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0f1a;--pan:#121a2b;--pan2:#18233a;--line:#24324d;--ink:#e8edf6;--mute:#8c99b0;--gold:#f5c542;--ls:#4aa3ff;--ds:#ff4d5e;--ns:#b9b9c9;--z:#b07cff;--o:#35d0c4;--ok:#5ad38a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+input,select,textarea{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:40px}
+.btn.pri{background:var(--gold);color:#1a1400;border-color:var(--gold);font-weight:600}
+.btn.warn{border-color:var(--gold);color:var(--gold)}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:14px}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.top{background:linear-gradient(180deg,#111a2e,var(--bg));border-bottom:1px solid var(--line);padding:14px 16px 0}
+.hrow{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:12px;align-items:center}
+.brand h1{margin:0;font-size:30px;line-height:1}
+.brand .who{color:var(--mute);font-size:14px}
+.kpis{display:flex;flex-wrap:wrap;gap:18px}
+.kpi b{display:block;font:700 22px/1 "Barlow Condensed",sans-serif}
+.kpi span{color:var(--mute);font-size:13px}
+.kpi .up{color:var(--ok);font-size:13px;margin-left:4px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+nav.tabs{max-width:1240px;margin:12px auto 0;display:flex;gap:4px;overflow-x:auto}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:600 17px "Barlow Condensed",sans-serif;color:var(--mute);white-space:nowrap}
+nav.tabs button.on{color:var(--ink);border-color:var(--gold)}
+#msg{max-width:1240px;margin:10px auto 0;padding:0 16px}
+.note{background:var(--pan);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;padding:10px 14px}
+.note.err{border-left-color:var(--ds)}
+</style>
+<header class="top">
+  <div class="hrow">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 11v18L20 38 4 29V11z" fill="#1d2a45" stroke="#f5c542" stroke-width="2"/><path d="M20 10 28 15v10l-8 5-8-5V15z" fill="#f5c542" opacity=".85"/></svg>
+      <div><h1>Holocron</h1><div class="who" id="who">Aucune donnée chargée</div></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="acts">
+      <button class="btn pri" id="bUpd">Mettre à jour</button>
+      <button class="btn" id="bDrive" hidden>Connecter Drive</button>
+      <button class="btn" id="bSet" aria-label="Réglages">Réglages</button>
+    </div>
+  </div>
+  <nav class="tabs" id="nav">
+    <button data-view="roster" class="on">Roster</button>
+    <button data-view="favs">Favoris &amp; farm</button>
+    <button data-view="squads">Escouades</button>
+  </nav>
+</header>
+<div id="msg"></div>
+
+<style>
+main{max-width:1240px;margin:auto;padding:14px 16px 60px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.filters input[type=search]{flex:1 1 200px}
+.filters label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:14px}
+.count{color:var(--mute);font-size:14px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:12px}
+.card{position:relative;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:8px 6px 8px;text-align:center}
+.por{position:relative;display:block;width:76px;height:76px;margin:0 auto;border-radius:50%;padding:0;border:3px solid var(--ns);background:#0d1424;overflow:visible}
+.por img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
+.por.L{border-color:var(--ls)}.por.D{border-color:var(--ds)}
+.por.gl{box-shadow:0 0 0 2px var(--gold),0 0 14px #f5c54288}
+.lv{position:absolute;bottom:-6px;right:-8px;min-width:30px;padding:1px 5px;border-radius:7px;font:700 14px/1.2 "Barlow Condensed",sans-serif;border:2px solid var(--bg)}
+.lv.r{background:var(--gold);color:#1a1400}
+.lv.r.hi{background:linear-gradient(135deg,#ffe07a,#f59e0b);}
+.lv.g{background:#6d7c96;color:#fff}
+.lv.g.g12{background:#e3a33a;color:#1a1400}
+.stars{margin-top:8px;font-size:11px;letter-spacing:-1px;color:#3a4763}
+.stars i{font-style:normal}.stars i.on{color:var(--gold)}
+.nm{font-weight:600;font-size:13px;line-height:1.2;margin-top:2px;min-height:2.4em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sub{display:flex;gap:6px;justify-content:center;font-size:12px;margin-top:2px;flex-wrap:wrap}
+.z{color:var(--z);font-weight:700}.o{color:var(--o);font-weight:700}.gp{color:var(--mute)}
+.fav{position:absolute;top:4px;left:4px;width:30px;height:30px;border:0;background:none;color:#3a4763;font-size:20px;line-height:1;padding:0}
+.fav.on{color:var(--gold)}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+</style>
+<main id="main"></main>
+
+<style>
+dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:0;width:min(760px,calc(100vw - 20px));max-height:calc(100vh - 30px)}
+dialog::backdrop{background:#000a}
+.dh{display:flex;gap:14px;align-items:center;padding:16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--pan);z-index:2}
+.dh h2{margin:0;font-size:26px;line-height:1.05}
+.dh .x{margin-left:auto;align-self:flex-start}
+.dh .por{margin:0;flex:none}
+.db{padding:16px;display:grid;gap:18px}
+.db h3{margin:0 0 8px;font-size:19px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{background:var(--pan2);border:1px solid var(--line);border-radius:20px;padding:2px 10px;font-size:13px}
+.statg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.stat{background:var(--pan2);border-radius:8px;padding:6px 10px;display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.stat b{font-weight:600;white-space:nowrap}
+.abil{display:grid;gap:4px}
+.abil div{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:5px 10px;background:var(--pan2);border-radius:8px}
+.modg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.mod{background:var(--pan2);border-radius:8px;padding:8px 10px;font-size:13px}
+.mod .mh{display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px}
+.mod .spd{color:var(--gold);font-weight:700}
+.favbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;background:var(--pan2);border-radius:10px;padding:12px}
+.favbox label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+</style>
+<dialog id="dlg"></dialog>
+
+<style>
+.rows{display:grid;gap:8px}
+.frow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.frow .por{width:56px;height:56px;border-width:2px}
+.frow .t{font-weight:600}
+.bar{height:8px;background:#0d1424;border-radius:5px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--gold)}
+.bar.done i{background:var(--ok)}
+.prio{font:700 13px "Barlow Condensed",sans-serif;padding:2px 8px;border-radius:6px;background:var(--pan2)}
+.prio.p1{background:var(--ds);color:#fff}.prio.p2{background:#e3a33a;color:#1a1400}.prio.p3{background:#46597d}
+.chg{display:grid;gap:4px;font-size:14px}
+</style>
+
+<style>
+.sqtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}
+.sqtabs button{flex:none;white-space:nowrap;background:var(--pan);border:1px solid var(--line);border-radius:20px;padding:6px 14px;min-height:40px}
+.sqtabs button.on{background:var(--gold);color:#1a1400;border-color:var(--gold);font-weight:600}
+.sqtabs small{opacity:.7}
+.sqbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sqlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:12px}
+.squad{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.squad header{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+.squad .sqname{flex:1;font-weight:600;background:transparent;border-color:transparent;padding:4px 6px}
+.squad .sqname:hover,.squad .sqname:focus{border-color:var(--line);background:var(--pan2)}
+.sqgp{color:var(--mute);font-size:13px;white-space:nowrap}
+.ib{background:none;border:1px solid transparent;border-radius:6px;min-width:32px;min-height:32px;color:var(--mute)}
+.ib:hover{border-color:var(--line);color:var(--ink)}
+.slots{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+.slot{position:relative;text-align:center;background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:8px 2px 6px;min-height:118px}
+.slot .por{width:min(64px,100%);height:auto;aspect-ratio:1}
+.slot .snm{font-size:12px;line-height:1.15;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.slot .sp{font-size:12px;color:var(--gold)}
+.slot .rm{position:absolute;top:2px;right:2px;width:24px;height:24px;border:0;border-radius:50%;background:#0009;color:#fff;font-size:12px;padding:0}
+.slot.emp{display:flex;flex-direction:column;align-items:center;justify-content:center;border-style:dashed;color:var(--mute);font-size:28px;width:100%}
+.slot.emp small{font-size:12px}
+.lead{position:absolute;top:2px;left:4px;font:700 11px "Barlow Condensed",sans-serif;color:var(--gold)}
+.sqnote{width:100%;margin-top:8px;font-size:14px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.pick{background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center}
+.pick .por{width:56px;height:56px;border-width:2px}
+.pick[disabled]{opacity:.35;cursor:not-allowed}
+.pick .nm{font-size:12px}
+.pick .why{font-size:11px;color:var(--mute)}
+@media(max-width:560px){.slot{min-height:100px}.slot .snm{font-size:11px}.grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.por{width:68px;height:68px}}
+</style>
+
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+
+<script>
+{
+/* ---------- Données de référence (catégories, rôles, portraits) extraites de swgoh.gg ---------- */
+const CATS=["501st","Bad Batch","Bounty Hunter","Clone Trooper","Constable","Droid","Droid Destruction Raid","Empire","Ewok","First Order","Fleet Commander","Galactic Legend","Galactic Republic","Geonosian","Gungan","Hutt Cartel","ISB","Imperial Remnant","Imperial Trooper","Inquisitorius","Jawa","Jedi","Jedi Vanguard","Leader","Mandalorian","Mercenary","New Republic","Nightsister","Old Republic","Phoenix","Pirate","Rebel","Rebel Fighter","Resistance","Rogue One","Scoundrel","Separatist","Sith","Sith Empire","Smuggler","Spectre","Tusken","Unaligned Force User","Wookiee"];
+const ROLES=["Support","Tank","Attaquant","Soigneur"];
+const RAW="4LOM,charui_4lom,0,D,23.2.5.35.6;50RT,charui_50rt,0,L,23.5.28;AAYLASECURA,charui_aaylasecura,0,L,23.12.21.22;ADELPHIRANGER,charui_adelphiranger,1,L,26.31.6;ADMINISTRATORLANDO,charui_landobespin,2,L,23.31.32.35;ADMIRALACKBAR,charui_ackbaradmiral,0,L,23.31.10;ADMIRALPIETT,charui_piett,0,D,23.7.18.10;ADMIRALRADDUS,charui_admiralraddus,0,L,23.31.34.10;AHSOKATANO,charui_ahsoka,2,L,23.0.12.21;AMILYNHOLDO,charui_holdo,1,L,33.10;ANAKINKNIGHT,charui_anakinknight,2,L,23.12.21;APPO,charui_appo,2,D,3.7;ARCTROOPER501ST,charui_trooperclone_arc,2,L,0.3.12;ARMORER,charui_armorer,0,L,23.24;ASAJJDARKDISCIPLE,charui_asajjdarkdisciple,2,D,23.2.27.42.6;ASAJVENTRESS,charui_ventress,0,D,23.27.36.42;AURRA_SING,charui_aurrasing,2,D,23.2.25.35;B1BATTLEDROIDV2,charui_b1,2,D,5.36;B1MERCDROID,charui_b1mercdroid,1,D,25.15.5.6;B2SUPERBATTLEDROID,charui_b2,1,D,5.36;BADBATCHECHO,charui_bb_echo,0,L,1.3.12;BADBATCHHUNTER,charui_bb_hunter,2,L,23.1.3.12;BADBATCHOMEGA,charui_badbatchomega,2,L,1.3;BADBATCHTECH,charui_bb_tech,0,L,1.3.12;BADBATCHWRECKER,charui_bb_wrecker,1,L,1.3.12;BAILORGANA,charui_bailorgana,1,L,31;BARRISSOFFEE,charui_barriss_light,3,L,23.12.21.22;BASTILASHAN,charui_bastilashan,0,L,23.21.28;BASTILASHANDARK,charui_bastilashan_dark,0,D,37.38;BATCHERS3,charui_batcher,2,L,1;BAYLANSKOLL,charui_baylanskoll,1,D,23.25.42;BAZEMALBUS,charui_bazemalbus,1,L,31.32.34;BB8,charui_bb8,0,L,5.33;BENSOLO,charui_bensolo,2,L,42;BIBFORTUNA,charui_bibfortuna,0,D,15;BIGGSDARKLIGHTER,charui_rebelpilot_biggs,0,L,31.32;BISHOP,charui_colonelward,0,L,26.6;BISTAN,charui_bistan,2,L,31.32.34;BOBAFETT,charui_bobafett,2,D,23.2.15.35;BOBAFETTSCION,charui_bobafettold,2,D,23.2.25.35;BODHIROOK,charui_bodhi,0,L,31.32.34;BOKATAN,charui_bokatan,2,L,23.24.35;BOOMADIER,charui_gunganboomadier,2,L,14;BOSSK,charui_bossk,1,D,23.2.35;BOSSNASS,charui_bossnass,0,L,23.14;BOUSHH,charui_boushh,2,L,23.2.15.35;BRUTUS,charui_brutus,2,D,30.35;BT1,charui_bt1,2,D,5.35;C3POCHEWBACCA,charui_chewbacca_c3po,2,L,5.31.43;C3POLEGENDARY,charui_c3p0,0,L,5.12.26.31.33;CADBANE,charui_cadbane,0,D,23.2.15.25.35;CALKESTIS,charui_calkestis,0,L,42;CANDEROUSORDO,charui_canderous,2,D,24.25.28.35;CAPTAINDROGAN,charui_captaindrogan,2,L,26.31.32;CAPTAINENOCH,charui_captainenoch,0,D,23.17;CAPTAINREX,charui_captainrex,0,L,3.29.31.32;CAPTAINSILVO,charui_captainsilvo,0,D,23.30.35.42;CAPTAINTARPALS,charui_captaintarpals,2,L,14;CARADUNE,charui_caradune,1,L,4.25.26.31.32.35;CARSONTEVA,charui_carsonteva,2,L,23.4.26.31.6;CARTHONASI,charui_carth,2,L,23.28;CASSIANANDOR,charui_cassian,0,L,31.32.34;CASSIANUNDERCOVER,charui_cassianundercover,0,L,23.31.32.6;CC2224,charui_trooperclone_cody,2,L,23.3.12;CEREJUNDA,charui_cerejunda,0,L,23.35.42;CHEWBACCALEGENDARY,charui_chewbacca_ot,2,L,31.35.39.43;CHIEFCHIRPA,charui_ewok_chirpa,0,L,23.8;CHIEFNEBIT,charui_jawa_nebit,1,L,23.20;CHIRRUTIMWE,charui_chirrut,2,L,31.32.34;CHOPPERS3,charui_chopper,0,L,5.26.29.31.40;CINTA,charui_cinta,2,L,31.32.6;CLONESERGEANTPHASEI,charui_trooperclonegreen,2,L,3.12;CLONEWARSCHEWBACCA,charui_chewbacca,1,L,23.12.35.43;COBBVANTH,charui_cobbvanth,2,L,23.4;COLONELSTARCK,charui_colonel_stark,0,D,7.18;COMMANDERAHSOKA,charui_commanderahsokatano,2,L,12.35.42;COMMANDERLUKESKYWALKER,charui_lukebespin,2,L,23.31.42;CORUSCANTUNDERWORLDPOLICE,charui_coruscantpolice,0,L,4.12;COUNTDOOKU,charui_dooku,2,D,23.36.37;CROSSHAIRS3,charui_crosshair_scarred,2,L,1;CT210408,charui_trooperclone_echo,0,L,0.3.12;CT5555,charui_trooperclone_fives,1,L,23.0.3.12;CT7567,charui_trooperclone_rex,0,L,23.0.3.12;DAKA,charui_daka,3,D,23.27;DARKREY,charui_darkrey,2,D,9.37;DARKTROOPER,charui_darktrooper,2,D,5.7.17.18;DARTHBANE,charui_darthbane,2,D,23.37;DARTHJARJAR,charui_darthjarjar,0,D,23.14.37.6;DARTHMALAK,charui_darthmalak,1,D,37.38;DARTHMALGUS,charui_darthmalgus,1,D,23.37.38;DARTHNIHILUS,charui_nihilus,0,D,23.37;DARTHREVAN,charui_sithrevan,2,D,23.37.38.10;DARTHSIDIOUS,charui_sidious,2,D,23.37;DARTHSION,charui_sion,1,D,37;DARTHTALON,charui_darthtalon,2,D,37;DARTHTRAYA,charui_traya,0,D,23.37;DASHRENDAR,charui_dashrendar,0,L,23.25.35.39;DATHCHA,charui_jawa_dathcha,0,L,23.20;DEATHTROOPER,charui_trooperdeath,2,D,7.17.18;DEATHTROOPERPERIDEA,charui_deathtrooperperidea,2,D,17.27;DEDRAMEERO,charui_dedrameero,0,D,7.16.6;DENGAR,charui_dengar,2,D,23.2.25.35;DEPABILLABA,charui_depabillaba,2,L,12.21.22;DIRECTORKRENNIC,charui_krennic,0,D,23.7.16;DISGUISEDCLONETROOPER,charui_disguisedclonetrooper,0,D,3.7;DOCTORAPHRA,charui_doctoraphra,0,D,23.25.35;DROIDEKA,charui_droideka,2,D,5.36;EDRIOTWOTUBES,charui_edriotwotubes,2,L,25.31.32;EETHKOTH,charui_eethkoth,0,L,23.12.21.22;EIGHTHBROTHER,charui_eighthbrother,2,D,23.7.19.42;EMBO,charui_embo,2,D,23.2.15.25.35;EMBOANDKEIBU,charui_emboandkeibu,2,D,23.2.15.25.35;EMPERORPALPATINE,charui_palpatineemperor,0,D,23.7.37;ENFYSNEST,charui_enfys,2,L,30.35.39;EPIXFINN,charui_finn,2,L,33;EPIXPOE,charui_poe_tros,2,L,33;EWOKELDER,charui_ewok_chief,3,L,8;EWOKSCOUT,charui_ewok_scout,2,L,8;EZRABRIDGERS3,charui_ezra_s3,2,L,21.29.31;EZRAEXILE,charui_ezraexile,0,L,21.40;FENNECSHAND,charui_fennec,2,D,23.2.25.35;FIFTHBROTHER,charui_fifthbrother,0,D,23.7.19.42;FINN,charui_finnjakku,1,L,23.33;FIRSTORDEREXECUTIONER,charui_firstorder_executioner,2,D,9;FIRSTORDEROFFICERMALE,charui_firstorderofficer,0,D,9;FIRSTORDERSPECIALFORCESPILOT,charui_firstorder_pilot,2,D,9;FIRSTORDERTIEPILOT,charui_firstordertiepilot,2,D,9;FIRSTORDERTROOPER,charui_firstordertrooper,1,D,9;FOSITHTROOPER,charui_firstorder_sithtrooper,2,D,9.37;FULCRUMAHSOKA,charui_ahsokaadult,2,L,31.40.42;GAMORREANGUARD,charui_gamorreanguard,1,D,15.35;GARSAXON,charui_gar_saxon,1,D,23.7.24;GENERALDRAVEN,charui_generaldraven,0,L,31.32;GENERALHUX,charui_generalhux,0,D,23.9.10;GENERALKENOBI,charui_obiwangeneral,1,L,23.12.21.10;GENERALMERRICK,charui_generalmerrick,2,L,31.32;GENERALSKYWALKER,charui_generalanakin,2,L,23.0.12.21;GENERALSYNDULLA,charui_generalsyndulla,0,L,23.26.40;GEONOSIANBROODALPHA,charui_geonosian_broodalpha,0,D,23.13.36;GEONOSIANSOLDIER,charui_geonosian_soldier,2,D,13.36;GEONOSIANSPY,charui_geonosian_spy,2,D,13.36;GLAHSOKATANO,charui_ahsokatanogray,1,L,23.11.40.42;GLHONDO,charui_glhondo,0,D,11.23.30.35.39;GLLEIA,charui_leiaendor,1,L,11.23.31;GLMANDOGROGU,charui_glmandogrogu,2,L,11.23.2.24.26.35.42.6;GLREY,charui_rey_tros,2,L,23.33.11.42;GOPHERANTS,charui_groguanz,3,L,24.26.42.6;GRANDADMIRALTHRAWN,charui_thrawn,0,D,23.7.10;GRANDINQUISITOR,charui_grandinquisitor,2,D,23.7.19.42;GRANDMASTERLUKE,charui_luke_jml,1,L,11.23.21;GRANDMASTERYODA,charui_yodagrandmaster,0,L,23.12.21;GRANDMOFFTARKIN,charui_tarkinadmiral,0,D,23.7.10;GREATMOTHERS,charui_greatmothers,0,D,23.27;GREEDO,charui_greedo,2,D,23.2.15.35;GREEFKARGA,charui_greefkarga,0,L,23.2.35;GRIEVOUS,charui_grievous,2,D,23.5.36.10;GUNGANPHALANX,charui_gunganphalanx,1,L,14;HANSOLO,charui_han,2,L,25.31.35.39;HERASYNDULLAS3,charui_hera_s3,0,L,23.29.31;HERMITYODA,charui_yodahermit,0,L,21;HK47,charui_hk47,2,D,23.5.38;HONDO,charui_hondoohnaka,0,N,25.30.35.39;HOTHHAN,charui_hoth_han,0,L,31.35;HOTHLEIA,charui_leiahoth,2,L,23.31;HOTHREBELSCOUT,charui_rebelhothscout,2,L,31.32;HOTHREBELSOLDIER,charui_rebelhoth,0,L,31.32;HUMANTHUG,charui_mob_enforcer,0,D,15.35;HUNTERS3,charui_hunters3,0,L,1.25;HUYANG,charui_huyang,2,L,5.40;IDENVERSIOEMPIRE,charui_idenversioempire,2,D,23.7.18;IG11,charui_ig11_nurse,3,L,5.35;IG12,charui_ig12,3,L,24;IG86SENTINELDROID,charui_ig86,2,D,5;IG88,charui_ig88,2,D,23.2.5.35;IG90,charui_ig-90,0,D,23.2.5.35.6;IMAGUNDI,charui_imagundi,0,L,23.12.21.22;IMPERIALPROBEDROID,charui_probedroid,0,D,5.7.16;IMPERIALSUPERCOMMANDO,charui_imperial_super_commando,2,D,7.24;INQUISITORBARRISS,charui_inquisitorbarriss,3,D,23.7.19.42.6;ITHANO,charui_ithano,2,D,23.30.35;JABBATHEHUTT,charui_jabbathehutt,0,D,23.11.2.15.39;JANGOFETT,charui_jangofett,2,D,23.2.24.25.35.36;JARJARBINKS,charui_jarjarbinks,0,L,14;JAWA,charui_jawa_jawa,2,L,20;JAWAENGINEER,charui_jawa_engineer,3,L,20;JAWASCAVENGER,charui_jawa_scavenger,0,L,20;JAXXON,charui_jaxxon,2,L,25.35.39.6;JEDIKNIGHTCAL,charui_jediknightcal,2,L,23.21.25;JEDIKNIGHTCONSULAR,charui_jedi_consular_03,3,L,12.21.22;JEDIKNIGHTGUARDIAN,charui_jedi_guardian_01,1,L,12.21.22;JEDIKNIGHTLUKE,charui_luke_jediknight,2,L,23.21;JEDIKNIGHTREVAN,charui_jedirevan,2,L,23.21.28;JEDIMASTERKENOBI,charui_globiwan,2,L,23.11.12.21;JEDIMASTERMACEWINDU,charui_jedimastermacewindu,2,L,23.12.21.22;JOCASTANU,charui_jocastanu_blaster,2,L,12.21.22;JOLEEBINDO,charui_joleebindo,3,L,21.28;JUHANI,charui_juhani,1,L,21.28;JYNERSO,charui_jyn,2,L,23.31.32.34;JYNERSOUNDERCOVER,charui_jynersoundercover,2,L,31.32.34;K2SO,charui_k2so,1,L,5.31.32.34;KANANJARRUSS3,charui_kanan_s3,1,L,21.29.31;KELLERANBEQ,charui_kelleranbeq,2,L,23.12.21.22;KIADIMUNDI,charui_kiadimundi,2,L,12.21;KITFISTO,charui_kitfisto,2,L,23.12.21.22;KIX,charui_kix,3,L,3.30.35;KLEYA,charui_kleya,2,L,31.32.6;KRRSANTAN,charui_krrsantan,1,D,23.2.15.25.35.43;KUIIL,charui_kuiil,0,L,35;KXSECURITYDROID,charui_kxsecuritydroid,1,D,5.7.16.6;KYLEKATARN,charui_kylekatarn,2,L,21.25.26.31.32;KYLOREN,charui_kyloren,2,D,9.42;KYLORENUNMASKED,charui_kylo_unmasked,1,D,23.9.42;L3_37,charui_l337,1,L,5.25.35.39;LEIAJEDITRAINING,charui_leiajeditraining,2,L,21;LOBOT,charui_lobot,0,L,23.4.31;LOGRAY,charui_ewok_logray,0,L,8;LORDVADER,charui_lordvader,2,D,23.11.7.37;LUKESKYWALKER,charui_luke_ep4,2,L,23.31;LUKESTARKILLER,charui_lukestarkiller,0,L,31.42.6;LUMINARAUNDULI,charui_luminara,3,L,23.12.21.22;LUTHENRAEL,charui_luthenrael,0,L,31.32;MACEWINDU,charui_macewindu,1,L,23.12.21.10;MAGMATROOPER,charui_trooperstorm_magma,2,D,7.18;MAGNAGUARD,charui_magnaguard,1,D,5.36;MAJORPARTAGAZ,charui_majorpartagaz,0,D,23.7.16.6;MANDALORBOKATAN,charui_mandalorbokatan,2,L,23.24;MARAJADE,charui_marajade,2,D,7.42;MARAJADESKYWALKER,charui_marajadeskywalker,2,L,21.26.6;MARROK,charui_marrok,0,D,19.25.42;MASTERQUIGON,charui_masterquigon,0,L,12.21;MAUL,charui_maul,2,D,23.37;MAULHATEFUELED,charui_maulhatefueled,2,D,42.6;MAULS7,charui_maul_cyborg,2,D,23.24.42;MAZKANATA,charui_mazkanata,0,L,23.30.35.39.42;MERRIN,charui_merrin,0,D,27;MISSIONVAO,charui_mission,2,L,25.28.35;MOFFGIDEONS1,charui_moffgideon,0,D,23.7.17.18;MOFFGIDEONS3,charui_moffgideons3,1,D,23.7.17;MONMOTHMA,charui_monmothma,0,L,23.26.31;MORGANELSBETH,charui_morganelsbeth,1,D,27;MOROFF,charui_moroff,2,L,25.31.32;MOTHERTALZIN,charui_nightsisters_talzin,0,D,23.27;NIGHTSISTERACOLYTE,charui_nightsister_acolyte,2,D,27;NIGHTSISTERINITIATE,charui_nightsister_initiate,2,D,27;NIGHTSISTERSPIRIT,charui_nightsisters_wraith,2,D,27;NIGHTSISTERZOMBIE,charui_nightsisters_zombie,1,D,27;NIGHTTROOPER,charui_nighttrooper_a,2,D,17.27;NINTHSISTER,charui_ninthsister,1,D,23.7.19.42;NUTEGUNRAY,charui_nutegunray,0,D,23.35.36;OLDBENKENOBI,charui_obiwanep4,1,L,23.21.31;OMEGAS3,charui_omegas3,0,L,23.1;OPERATIVE,charui_operative,0,D,3.7;PADAWANOBIWAN,charui_padawanobiwan,2,L,12.21;PADAWANSABINE,charui_padawansabine,2,L,24.40.42;PADMEAMIDALA,charui_padme_geonosis,0,L,23.12;PAO,charui_pao,2,L,31.32.34;PAPLOO,charui_ewok_paploo,1,L,8;PAZVIZSLA,charui_pazvizsla,1,L,24;PHASMA,charui_phasma,0,D,23.9;PLOKOON,charui_plokoon,1,L,23.12.21.22;POE,charui_poe,1,L,23.33;POGGLETHELESSER,charui_geonosian_poggle,0,D,23.13.36;PRINCESSKNEESAA,charui_princesskneesaa,2,L,8;PRINCESSLEIA,charui_leia_princess,2,L,23.31;QIRA,charui_qira,0,L,23.25.35.39;QUEENAMIDALA,charui_queenamidala,0,L,23.12;QUIGGOLD,charui_quiggold,1,D,30.35;QUIGONJINN,charui_quigon,0,L,23.12.21.22;R2D2_LEGENDARY,charui_astromech_r2d2,0,L,5.12.31.33;R5D4,charui_r5d4,0,L,5.26.31.32.6;RACCOON,charui_rotta,2,L,23.15.6;RANGERZEB,charui_rangerzeb,1,L,26.6;RANGETROOPER,charui_trooperranger,0,D,7.18;REMNANTSNOWCOMMANDER,charui_remnantsnowcommander,1,D,23.7.17.18.6;RESISTANCEPILOT,charui_resistancepilot,2,L,33;RESISTANCETROOPER,charui_resistancetrooper,2,L,33;REY,charui_reyjakku,2,L,33.42;REYJEDITRAINING,charui_rey_tlj,1,L,23.33.42;ROSETICO,charui_rose,2,L,33;ROYALGUARD,charui_royalguard,1,D,7;SABINEWRENS3,charui_sabine_s3,2,L,24.29.31;SANASTARROS,charui_sanastarros,2,L,23.25.30.35.39;SATELESHAN,charui_sateleshan,1,L,23.21.28;SAVAGEOPRESS,charui_savageopress,2,D,23.37;SAWGERRERA,charui_sawgerrera,0,L,23.31.32;SCARIFREBEL,charui_rebel_scarif,1,L,31.32.34;SCORCH,charui_scorch,1,D,3.7;SCOUTTROOPER_V3,charui_trooperscout,0,D,7.17.18;SECONDSISTER,charui_secondsister,2,D,23.7.19.42;SERGEANTMELSHI,charui_sergeantmelshi,2,L,31.32.34;SEVENTHSISTER,charui_seventhsister,3,D,23.7.19.42;SHAAKTI,charui_shaakti,0,L,23.12.21.22;SHINHATI,charui_shinhati,2,D,25.42;SHORETROOPER,charui_troopershore,1,D,7.18;SITHASSASSIN,charui_sithassassin,2,D,37.38;SITHMARAUDER,charui_sithmarauder,2,D,37.38;SITHPALPATINE,charui_espalpatine_pre,2,D,23.11.37;SITHTROOPER,charui_sithtrooper,1,D,37.38;SM33,charui_sm33,2,D,5.30.35;SMUGGLERCHEWBACCA,charui_tfa_chewbacca,2,L,33.35.43.39;SMUGGLERHAN,charui_tfa_han,2,L,25.33.35.39;SNOWTROOPER,charui_troopersnow,2,D,7.18.17;STAP,charui_stap,2,D,5.36;STARKILLER,charui_starkiller,2,D,42;STORMTROOPER,charui_trooperstorm,1,D,7.17.18;STORMTROOPERCONCEPT,charui_stormtrooperconcept,1,D,7.18.6;STORMTROOPERHAN,charui_trooperstorm_han,1,L,23.31.35;STORMTROOPERLUKE,charui_stormtrooperluke,0,L,23.31.6;STRANGER,charui_stranger,2,D,23.37;SUNFAC,charui_geonosian_sunfac,1,D,13.36;SUPREMELEADERKYLOREN,charui_kyloren_tros,2,D,23.9.11.42;T3_M4,charui_t3m4,0,L,5.28;TALIA,charui_nightsister_talia,3,D,23.27;TARFFUL,charui_tarfful,0,L,23.43;TARONMALICOS,charui_taronmalicos,2,D,42;TEEBO,charui_ewok_teebo,1,L,23.8;THEMANDALORIAN,charui_mandalorian,2,L,23.2.24.35;THEMANDALORIANBESKARARMOR,charui_mandobeskar,2,L,23.24.25.35;THERONIN,charui_theronin,2,D,37.6;THIRDSISTER,charui_thirdsister,1,D,23.7.19.42;TIEFIGHTERPILOT,charui_tiepilot,2,D,7.17;TRENCH,charui_admiraltrench,0,D,23.36;TRIPLEZERO,charui_triplezero,0,D,5.35;TUSKENCHIEFTAIN,charui_tuskenchieftain,0,D,23.41;TUSKENHUNTRESS,charui_tuskenhuntress,2,D,41;TUSKENRAIDER,charui_tuskenraider,2,D,41;TUSKENSHAMAN,charui_tuskenshaman,3,D,41;UGNAUGHT,charui_ugnaught,0,L,;UNDERCOVERLANDO,charui_undercoverlando,2,L,15.35.39;URORRURRR,charui_urorrurrr,0,D,23.41;VADER,charui_vader,2,D,23.7.37;VADERDUELSEND,charui_vaderduelsend,2,D,7.37.6;VANE,charui_vane,1,D,30.35;VANGUARDTEMPLEGUARD,charui_vanguardtempleguard,1,L,12.21.22;VEERS,charui_veers,0,D,23.7.18;VEL,charui_vel,0,L,31.32.6;VISASMARR,charui_visas,3,L,42;WAMPA,charui_wampa,2,D,;WATTAMBOR,charui_wattambor,0,D,36;WEDGEANTILLES,charui_rebelpilot_wedge,2,L,23.31.32;WICKET,charui_ewok_wicket,2,L,8;WRECKERS3,charui_wreckers3,1,L,1.25;YODACHEWBACCA,charui_yodachewbacca,0,L,12.21.43.6;YODADSV,charui_yodadsv,3,D,37.6;YOUNGCHEWBACCA,charui_chewbacca_vandor,1,L,25.35.39.43;YOUNGHAN,charui_han_young,2,L,25.35.39;YOUNGLANDO,charui_younglando,2,L,25.35.39;ZAALBAR,charui_zaalbar,1,L,25.28.35.43;ZAMWESELL,charui_zamwesell,2,D,23.2.25.35;ZEBS3,charui_zeb_s3,1,L,31.29;ZORIIBLISS_V2,charui_zoriibliss,0,L,33.35.39;ZUCKUSS,charui_zuckuss,1,D,23.2.35.42.6";
+const META={};
+for(const r of RAW.split(';')){const [id,img,role,al,c]=r.split(',');META[id]={img,role:ROLES[+role],al,cats:c?c.split('.').map(i=>CATS[+i]):[]}}
+const GENERIC=new Set(["Leader","Galactic Legend","Fleet Commander","Droid Destruction Raid"]);
+const IMG=id=>'https://game-assets.swgoh.gg/textures/tex.'+(META[id]?.img||'charui_'+id.toLowerCase())+'.png';
+const API=code=>`https://swgoh.gg/api/player/${code}/`;
+
+/* ---------- Stockage ---------- */
+const LS={get(k,d){try{const v=localStorage.getItem('holo.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('holo.'+k,JSON.stringify(v))}catch(e){toast('Sauvegarde locale impossible : '+e.message,1)}}};
+let dbP;
+function idb(){return dbP??=new Promise((res,rej)=>{const r=indexedDB.open('holocron',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbGet(k){try{const d=await idb();return await new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch(e){return null}}
+async function idbSet(k,v){try{const d=await idb();await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){toast('Cache du roster impossible : '+e.message,1)}}
+
+const DEF_TABS=[["gac5","GAC 5v5",5],["gac3","GAC 3v3",3],["tb","TB",5],["raid","Raid",5],["tw","TW",5]];
+function defSquads(){return{active:'gac5',tabs:DEF_TABS.map(([id,name,size])=>({id,name,size,fixed:true,squads:[]}))}}
+
+const S={
+  set:LS.get('settings',{ally:'439171553'}),
+  favs:LS.get('favs',{}),
+  sq:LS.get('squads',null)||defSquads(),
+  changes:LS.get('changes',null),
+  hist:LS.get('history',[]),
+  roster:null, byId:{},
+  view:'roster',
+  f:{q:'',al:'',role:'',cat:'',lvl:'',fav:false,sort:'gp'},
+  pick:null
+};
+const save={favs:()=>LS.set('favs',S.favs),sq:()=>LS.set('squads',S.sq),set:()=>LS.set('settings',S.set)};
+
+/* ---------- Utilitaires ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('fr-FR');
+const kfmt=n=>n>=1e6?(n/1e6).toFixed(2).replace('.',',')+' M':n>=1e3?Math.round(n/1e3)+' k':String(n);
+const uid=()=>Math.random().toString(36).slice(2,9);
+function toast(t,err){$('#msg').innerHTML=`<div class="note ${err?'err':''}">${esc(t)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>$('#msg').innerHTML='',err?9000:4000)}
+const lvlScore=u=>u.relic!=null?13+u.relic:u.gear; // G1..G13, puis R0=13..R10=23
+const lvlLabel=u=>u.relic!=null?'R'+u.relic:'G'+u.gear;
+function badge(u){return u.relic!=null?`<span class="lv r ${u.relic>=8?'hi':''}">R${u.relic}</span>`:`<span class="lv g ${u.gear===12?'g12':''}">G${u.gear}</span>`}
+function por(u,act,extra=''){const al=META[u.id]?.al||'N';return `<button class="por ${al} ${u.gl?'gl':''}" data-act="${act}" aria-label="${esc(u.name)}" ${extra}><img loading="lazy" alt="" src="${IMG(u.id)}" onerror="this.style.visibility='hidden'">${badge(u)}</button>`}
+const stars=n=>'<div class="stars" aria-label="'+n+' étoiles">'+Array.from({length:7},(_,i)=>`<i class="${i<n?'on':''}">★</i>`).join('')+'</div>';
+const chars=()=>S.roster?S.roster.units.filter(u=>u.ct===1):[];
+
+/* ---------- Normalisation de la réponse swgoh.gg ---------- */
+function normalize(j){
+  if(!j||!j.data||!Array.isArray(j.units))throw new Error("Format inattendu : ce ne sont pas les données d'un joueur swgoh.gg.");
+  const p=j.data,mods={};
+  for(const m of j.mods||[])(mods[m.character]??=[]).push({slot:m.slot,set:m.set,rar:m.rarity,lvl:m.level,tier:m.tier,pri:[m.primary_stat?.name,m.primary_stat?.display_value],sec:(m.secondary_stats||[]).map(s=>[s.name,s.display_value,s.roll])});
+  const units=j.units.map(x=>x.data).map(u=>({
+    id:u.base_id,name:u.name,ct:u.combat_type,stars:u.rarity,lvl:u.level,gear:u.gear_level,
+    relic:u.gear_level>=13&&u.relic_tier>=2?u.relic_tier-2:null,gp:u.power,gl:!!u.is_galactic_legend,ult:!!u.has_ultimate,
+    z:(u.zeta_abilities||[]).length,o:(u.omicron_abilities||[]).length,
+    ab:(u.ability_data||[]).map(a=>({n:a.name,t:a.ability_tier,m:a.tier_max,z:a.is_zeta,zl:a.has_zeta_learned,o:a.is_omicron,ol:a.has_omicron_learned})),
+    st:u.stats||{},mods:(mods[u.base_id]||[]).sort((a,b)=>a.slot-b.slot)
+  }));
+  return{player:{name:p.name,ally:p.ally_code,gp:p.galactic_power,cgp:p.character_galactic_power,sgp:p.ship_galactic_power,guild:p.guild_name,league:p.league_name,sr:p.skill_rating,updated:p.last_updated},units,fetched:Date.now()};
+}
+function diff(prev,next){
+  if(!prev)return null;
+  const old=Object.fromEntries(prev.units.map(u=>[u.id,u])),out=[];
+  for(const u of next.units){
+    const o=old[u.id];
+    if(!o){out.push([u.name,'débloqué ('+u.stars+'★)']);continue}
+    const c=[];
+    if(u.stars>o.stars)c.push(o.stars+'★ → '+u.stars+'★');
+    if(lvlScore(u)>lvlScore(o))c.push(lvlLabel(o)+' → '+lvlLabel(u));
+    if(u.z>o.z)c.push('+'+(u.z-o.z)+' zêta');
+    if(u.o>o.o)c.push('+'+(u.o-o.o)+' omicron');
+    if(c.length)out.push([u.name,c.join(', ')]);
+  }
+  return{at:Date.now(),from:prev.player.gp,to:next.player.gp,list:out};
+}
+async function ingest(j,source){
+  const next=normalize(j);
+  const ch=diff(S.roster,next);
+  if(ch){S.changes=ch;LS.set('changes',ch)}
+  S.roster=next;index();
+  await idbSet('roster',next);
+  if(!S.hist.length||S.hist.at(-1).gp!==next.player.gp){S.hist.push({t:Date.now(),gp:next.player.gp});S.hist=S.hist.slice(-120);LS.set('history',S.hist)}
+  render();
+  toast(`Roster mis à jour (${source}) : ${chars().length} personnages.`+(ch?` ${ch.list.length} progression(s) depuis la dernière fois.`:''));
+}
+function index(){S.byId=Object.fromEntries((S.roster?.units||[]).map(u=>[u.id,u]))}
+
+async function update(){
+  const code=(S.set.ally||'').replace(/\D/g,'');
+  if(code.length!==9){openSettings();toast('Renseigne ton code allié (9 chiffres).',1);return}
+  const b=$('#bUpd');b.disabled=true;b.textContent='Chargement…';
+  try{
+    const r=await fetch(API(code),{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    await ingest(await r.json(),'swgoh.gg');
+  }catch(e){
+    openSettings(true);
+    toast("Mise à jour directe impossible ("+e.message+"). Utilise l'import manuel dans les réglages.",1);
+  }finally{b.disabled=false;b.textContent='Mettre à jour'}
+}
+
+/* ---------- En-tête ---------- */
+function renderHead(){
+  const R=S.roster;
+  if(!R){$('#who').textContent='Aucune donnée chargée';$('#kpis').innerHTML='';return}
+  const p=R.player,cs=chars();
+  const d=new Date(p.updated||R.fetched);
+  $('#who').textContent=`${p.name} · ${p.guild||'sans guilde'} · données swgoh.gg du ${d.toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}`;
+  const prev=S.hist.length>1?S.hist.at(-2).gp:null;
+  const k=[
+    [kfmt(p.gp),'PG total',prev&&p.gp>prev?'+'+kfmt(p.gp-prev):''],
+    [cs.filter(u=>u.gl).length,'GL'],
+    [cs.filter(u=>u.relic!=null&&u.relic>=7).length,'R7+'],
+    [cs.reduce((a,u)=>a+u.z,0),'zêtas'],
+    [cs.reduce((a,u)=>a+u.o,0),'omicrons']
+  ];
+  $('#kpis').innerHTML=k.map(([v,l,up])=>`<div class="kpi"><b>${esc(v)}${up?`<span class="up">${esc(up)}</span>`:''}</b><span>${l}</span></div>`).join('')+
+    (S.changes&&S.changes.list.length?`<button class="btn sm" data-act="changes">Nouveautés (${S.changes.list.length})</button>`:'');
+}
+
+/* ---------- Roster ---------- */
+function filtered(){
+  const f=S.f,q=f.q.trim().toLowerCase();
+  let L=chars().filter(u=>{
+    const m=META[u.id]||{cats:[]};
+    if(q&&!u.name.toLowerCase().includes(q)&&!m.cats.some(c=>c.toLowerCase().includes(q)))return false;
+    if(f.al&&m.al!==f.al)return false;
+    if(f.role&&m.role!==f.role)return false;
+    if(f.cat&&!m.cats.includes(f.cat))return false;
+    if(f.fav&&!S.favs[u.id])return false;
+    if(f.lvl){const s=lvlScore(u);if(f.lvl==='lt13'?s>=13:s<+f.lvl)return false}
+    return true;
+  });
+  const by={gp:(a,b)=>b.gp-a.gp,lvl:(a,b)=>lvlScore(b)-lvlScore(a)||b.gp-a.gp,name:(a,b)=>a.name.localeCompare(b.name,'fr'),stars:(a,b)=>b.stars-a.stars||b.gp-a.gp,z:(a,b)=>(b.z+b.o)-(a.z+a.o)||b.gp-a.gp};
+  return L.sort(by[f.sort]);
+}
+function catOptions(sel){
+  const present=new Set(chars().flatMap(u=>META[u.id]?.cats||[]));
+  return '<option value="">Toutes factions</option>'+CATS.filter(c=>present.has(c)).map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('');
+}
+const opt=(v,l,cur)=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`;
+function renderRoster(){
+  const f=S.f;
+  $('#main').innerHTML=`<div class="filters">
+    <input type="search" id="fq" placeholder="Rechercher un perso ou une faction…" value="${esc(f.q)}" aria-label="Recherche">
+    <select id="fal" aria-label="Côté">${opt('','Tous côtés',f.al)+opt('L','Lumineux',f.al)+opt('D','Obscur',f.al)+opt('N','Neutre',f.al)}</select>
+    <select id="frole" aria-label="Rôle"><option value="">Tous rôles</option>${ROLES.map(r=>opt(r,r,f.role)).join('')}</select>
+    <select id="fcat" aria-label="Faction">${catOptions(f.cat)}</select>
+    <select id="flvl" aria-label="Niveau">${opt('','Tous niveaux',f.lvl)+opt('lt13','Sous G13',f.lvl)+opt('13','G13 / R0+',f.lvl)+opt('18','R5+',f.lvl)+opt('20','R7+',f.lvl)+opt('21','R8+',f.lvl)+opt('22','R9+',f.lvl)}</select>
+    <select id="fsort" aria-label="Tri">${opt('gp','Tri : PG',f.sort)+opt('lvl','Tri : relique',f.sort)+opt('stars','Tri : étoiles',f.sort)+opt('z','Tri : zêtas/omicrons',f.sort)+opt('name','Tri : nom',f.sort)}</select>
+    <label><input type="checkbox" id="ffav" ${f.fav?'checked':''}> Favoris</label>
+  </div><p class="count" id="cnt"></p><div class="grid" id="grid"></div>`;
+  drawGrid();
+}
+function drawGrid(){
+  const L=filtered();
+  $('#cnt').textContent=`${L.length} personnage${L.length>1?'s':''} sur ${chars().length}`;
+  $('#grid').innerHTML=L.map(u=>`<div class="card" data-id="${esc(u.id)}">
+    ${por(u,'open')}
+    <button class="fav ${S.favs[u.id]?'on':''}" data-act="fav" aria-label="Favori" aria-pressed="${!!S.favs[u.id]}">★</button>
+    ${stars(u.stars)}<div class="nm">${esc(u.name)}</div>
+    <div class="sub">${u.z?`<span class="z" title="Zêtas">ζ${u.z}</span>`:''}${u.o?`<span class="o" title="Omicrons">Ο${u.o}</span>`:''}<span class="gp">${kfmt(u.gp)}</span></div>
+  </div>`).join('')||'<div class="empty">Aucun personnage ne correspond.</div>';
+}
+
+/* ---------- Détail d'un personnage ---------- */
+const STATS=[[5,'Vitesse'],[1,'Santé'],[28,'Protection'],[6,'Dégâts physiques'],[7,'Dégâts spéciaux'],[17,'Pouvoir','pct1'],[18,'Ténacité','pct1'],[16,'Dégâts critiques','pct1'],[14,'Chances crit. phys.','pct'],[15,'Chances crit. spé.','pct'],[8,'Armure','pct'],[9,'Résistance','pct']];
+const pc=x=>(Math.round(x*10)/10).toLocaleString('fr-FR')+' %';
+const fstat=(v,t)=>v==null?'–':t==='pct1'?pc(v*100):t==='pct'?pc(v):fmt(Math.round(v));
+const SLOT={2:'Carré',3:'Flèche',4:'Losange',5:'Triangle',6:'Cercle',7:'Croix'};
+const SET={1:'Santé',2:'Attaque',3:'Défense',4:'Vitesse',5:'Chances crit.',6:'Dégâts crit.',7:'Pouvoir',8:'Ténacité'};
+const TR={Speed:'Vitesse',Offense:'Attaque',Defense:'Défense',Health:'Santé',Protection:'Protection',Potency:'Pouvoir',Tenacity:'Ténacité','Critical Chance':'Chances crit.','Critical Damage':'Dégâts crit.',Accuracy:'Précision','Critical Avoidance':'Évitement crit.'};
+const tr=s=>TR[s]||s;
+function usedIn(id){const r=[];for(const t of S.sq.tabs)for(const s of t.squads)if(s.units.includes(id))r.push(t.name+' – '+s.name);return r}
+function openDetail(id){
+  const u=S.byId[id];if(!u)return;
+  const m=META[id]||{cats:[]},fv=S.favs[id];
+  const used=usedIn(id);
+  $('#dlg').innerHTML=`<div class="dh">${por(u,'none','tabindex="-1"')}<div><h2>${esc(u.name)}</h2>${stars(u.stars)}<div class="mute">${esc(lvlLabel(u))} · ${fmt(u.gp)} PG · ${esc(m.role||'')}${u.ult?' · Ultime':''}</div></div><button class="btn sm x" data-act="close">Fermer</button></div>
+  <div class="db">
+    <div class="tags">${m.cats.map(c=>`<span class="tag">${esc(c)}</span>`).join('')}</div>
+    <section><h3>Suivi farm</h3>
+      <div class="favbox">
+        <label><span><input type="checkbox" id="dfav" ${fv?'checked':''}> En favori</span></label>
+        <label>Priorité<select id="dprio">${[1,2,3].map(p=>`<option value="${p}" ${(fv?.p||2)==p?'selected':''}>${['','Haute','Moyenne','Basse'][p]}</option>`).join('')}</select></label>
+        <label>Objectif<select id="dtgt">${tgtOptions(fv?.t||'R7')}</select></label>
+        <label style="grid-column:1/-1">Note<input id="dnote" value="${esc(fv?.n||'')}" placeholder="Pour quoi ? (GL, Conquête, TB…)"></label>
+      </div>
+    </section>
+    <section><h3>Statistiques</h3><div class="statg">${STATS.map(([k,l,t])=>`<div class="stat"><span class="mute">${l}</span><b>${fstat(u.st[k],t)}</b></div>`).join('')}</div></section>
+    <section><h3>Capacités</h3><div class="abil">${u.ab.map(a=>`<div><span>${esc(a.n)} ${a.z?`<span class="z" title="${a.zl?'Zêta appris':'Zêta non appris'}" style="opacity:${a.zl?1:.35}">ζ</span>`:''}${a.o?` <span class="o" title="${a.ol?'Omicron appris':'Omicron non appris'}" style="opacity:${a.ol?1:.35}">Ο</span>`:''}</span><span class="mute">${a.t}/${a.m}</span></div>`).join('')}</div></section>
+    <section><h3>Mods</h3>${u.mods.length?`<div class="modg">${u.mods.map(md=>`<div class="mod"><div class="mh"><span>${SLOT[md.slot]||md.slot} · ${SET[md.set]||md.set}</span><span class="mute">${md.rar}·${'ABCDE'[5-md.tier]||''}</span></div><div>${esc(tr(md.pri[0]))} ${esc(md.pri[1])}</div>${md.sec.map(s=>`<div class="${s[0]==='Speed'?'spd':'mute'}">${esc(tr(s[0]))} ${esc(s[1])} <small>(${s[2]})</small></div>`).join('')}</div>`).join('')}</div>`:'<p class="mute">Aucun mod.</p>'}</section>
+    <section><h3>Escouades</h3>${used.length?`<div class="tags">${used.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>`:'<p class="mute">Placé dans aucune escouade.</p>'}</section>
+  </div>`;
+  $('#dlg').dataset.id=id;
+  if(!$('#dlg').open)$('#dlg').showModal();
+}
+const TGT=['G12','G13','R1','R2','R3','R4','R5','R6','R7','R8','R9','R10'];
+const tgtOptions=cur=>TGT.map(t=>`<option ${t===cur?'selected':''}>${t}</option>`).join('');
+const tgtScore=t=>t[0]==='G'?+t.slice(1):13+ +t.slice(1);
+function setFav(id,on){if(on)S.favs[id]=S.favs[id]||{p:2,t:'R7',n:'',at:Date.now()};else delete S.favs[id];save.favs()}
+
+/* ---------- Favoris & farm ---------- */
+function renderFavs(){
+  const ids=Object.keys(S.favs).filter(id=>S.byId[id]);
+  const rows=ids.map(id=>({u:S.byId[id],f:S.favs[id]})).sort((a,b)=>a.f.p-b.f.p||(tgtScore(b.f.t)-lvlScore(b.u))-(tgtScore(a.f.t)-lvlScore(a.u)));
+  const done=rows.filter(r=>lvlScore(r.u)>=tgtScore(r.f.t)).length;
+  $('#main').innerHTML=`<p class="count">${rows.length} favori${rows.length>1?'s':''} · ${done} objectif${done>1?'s':''} atteint${done>1?'s':''}. Ajoute des favoris avec l'étoile sur le roster, puis règle priorité et objectif dans la fiche.</p>
+  <div class="rows">${rows.map(({u,f})=>{const cur=lvlScore(u),tg=tgtScore(f.t),pc=Math.min(100,Math.round(cur/tg*100));return `<div class="frow" data-id="${esc(u.id)}">${por(u,'open')}
+    <div><div class="t">${esc(u.name)}</div><div class="mute" style="font-size:13px">${esc(lvlLabel(u))} → objectif ${esc(f.t)} · ${u.stars}★${f.n?' · '+esc(f.n):''}</div><div class="bar ${cur>=tg?'done':''}"><i style="width:${pc}%"></i></div></div>
+    <span class="prio p${f.p}">${['','Haute','Moyenne','Basse'][f.p]}</span></div>`}).join('')||'<div class="empty">Pas encore de favori.</div>'}</div>`;
+}
+
+/* ---------- Escouades ---------- */
+const curTab=()=>S.sq.tabs.find(t=>t.id===S.sq.active)||S.sq.tabs[0];
+function renderSquads(){
+  const T=curTab(),used=new Set(T.squads.flatMap(s=>s.units).filter(Boolean));
+  $('#main').innerHTML=`<div class="sqtabs" role="tablist">${S.sq.tabs.map(t=>`<button role="tab" class="${t===T?'on':''}" data-act="sqtab" data-tab="${esc(t.id)}">${esc(t.name)} <small>${t.squads.length}</small></button>`).join('')}<button data-act="addtab">+ Onglet</button></div>
+  <div class="sqbar"><span class="mute">${used.size} unité${used.size>1?'s':''} placée${used.size>1?'s':''} · ${chars().length-used.size} disponibles · escouades de ${T.size}</span>
+  <span style="display:flex;gap:6px;flex-wrap:wrap">${T.fixed?'':'<button class="btn sm" data-act="deltab">Supprimer l\'onglet</button>'}<button class="btn sm" data-act="clrtab">Vider</button><button class="btn pri" data-act="addsq">+ Nouvelle escouade</button></span></div>
+  <div class="sqlist">${T.squads.map(s=>squadHtml(T,s)).join('')||'<div class="empty">Aucune escouade dans cet onglet. Crée la première !</div>'}</div>`;
+}
+function squadHtml(T,s){
+  const us=s.units.map(id=>id&&S.byId[id]).filter(Boolean);
+  const gp=us.reduce((a,u)=>a+u.gp,0);
+  return `<article class="squad" data-sq="${esc(s.id)}"><header>
+    <input class="sqname" data-field="name" value="${esc(s.name)}" aria-label="Nom de l'escouade">
+    <span class="sqgp">${kfmt(gp)} PG</span>
+    <button class="ib" data-act="squp" aria-label="Monter">↑</button><button class="ib" data-act="sqdown" aria-label="Descendre">↓</button><button class="ib" data-act="sqdel" aria-label="Supprimer">✕</button></header>
+    <div class="slots" style="--n:${T.size}">${s.units.map((id,j)=>slotHtml(id,j)).join('')}</div>
+    <input class="sqnote" data-field="note" value="${esc(s.note||'')}" placeholder="Notes : contre quoi, ordre, mods à revoir…" aria-label="Notes"></article>`;
+}
+function slotHtml(id,j){
+  const u=id&&S.byId[id];
+  if(!id)return `<button class="slot emp" data-act="slot" data-j="${j}" aria-label="Ajouter">+<small>${j===0?'Chef':''}</small></button>`;
+  if(!u)return `<div class="slot" data-j="${j}"><button class="rm" data-act="slotrm" aria-label="Retirer">✕</button><div class="snm">${esc(id)} (absent)</div></div>`;
+  return `<div class="slot" data-j="${j}">${j===0?'<span class="lead">CHEF</span>':''}${por(u,'slot',`data-j="${j}"`)}<button class="rm" data-act="slotrm" aria-label="Retirer">✕</button><div class="snm">${esc(u.name)}</div><div class="sp">⚡${Math.round(u.st[5]||0)}</div></div>`;
+}
+function findSq(id){return curTab().squads.find(s=>s.id===id)}
+
+/* Sélecteur de perso pour un emplacement */
+function openPicker(sqId,j){
+  S.pick={sq:sqId,j,q:'',cat:'',sort:''};
+  $('#dlg').innerHTML=`<div class="dh"><div><h2>Choisir un personnage</h2><div class="mute" id="pkh"></div></div><button class="btn sm x" data-act="close">Fermer</button></div>
+  <div class="db"><div class="filters" style="margin:0"><input type="search" id="pq" placeholder="Rechercher…" aria-label="Recherche"><select id="pcat" aria-label="Faction">${catOptions('')}</select>
+  <select id="psort" aria-label="Tri">${opt('','Tri : synergie',' ')+opt('gp','Tri : PG','')+opt('lvl','Tri : relique','')+opt('spd','Tri : vitesse','')}</select>
+  <label><input type="checkbox" id="pfav"> Favoris</label></div><div class="plist" id="plist"></div></div>`;
+  delete $('#dlg').dataset.id;
+  if(!$('#dlg').open)$('#dlg').showModal();
+  drawPicker();
+  setTimeout(()=>$('#pq')?.focus(),50);
+}
+function drawPicker(){
+  const P=S.pick,T=curTab(),sq=findSq(P.sq);if(!sq)return;
+  const where={};for(const s of T.squads)s.units.forEach((id,j)=>{if(id&&!(s.id===sq.id&&j===P.j))where[id]=s.name});
+  const mates=sq.units.filter((id,j)=>id&&j!==P.j);
+  const mcats=new Set(mates.flatMap(id=>(META[id]?.cats||[]).filter(c=>!GENERIC.has(c))));
+  const syn=u=>(META[u.id]?.cats||[]).filter(c=>mcats.has(c)).length;
+  const q=P.q.toLowerCase();
+  let L=chars().filter(u=>(!q||u.name.toLowerCase().includes(q)||(META[u.id]?.cats||[]).some(c=>c.toLowerCase().includes(q)))&&(!P.cat||(META[u.id]?.cats||[]).includes(P.cat))&&(!P.fav||S.favs[u.id]));
+  const srt=P.sort||(mates.length?'syn':'gp');
+  const by={gp:(a,b)=>b.gp-a.gp,lvl:(a,b)=>lvlScore(b)-lvlScore(a)||b.gp-a.gp,spd:(a,b)=>(b.st[5]||0)-(a.st[5]||0),syn:(a,b)=>syn(b)-syn(a)||b.gp-a.gp};
+  L.sort((a,b)=>(!!where[a.id])-(!!where[b.id])||by[srt](a,b));
+  $('#pkh').textContent=`${T.name} · ${sq.name} · emplacement ${P.j+1}${P.j===0?' (chef)':''}`;
+  $('#plist').innerHTML=L.slice(0,240).map(u=>{const w=where[u.id];const s=mates.length?syn(u):0;return `<button class="pick" data-act="pick" data-id="${esc(u.id)}" ${w?'disabled':''}>
+    <span class="por ${META[u.id]?.al||'N'} ${u.gl?'gl':''}" style="display:block"><img loading="lazy" alt="" src="${IMG(u.id)}" onerror="this.style.visibility='hidden'">${badge(u)}</span>
+    <div class="nm">${esc(u.name)}</div><div class="why">${w?'Dans '+esc(w):`⚡${Math.round(u.st[5]||0)}${s?' · '+s+' faction'+(s>1?'s':'')+' commune'+(s>1?'s':''):''}`}</div></button>`}).join('')||'<div class="empty">Aucun résultat.</div>';
+}
+
+/* ---------- Réglages / import-export ---------- */
+function openSettings(manual){
+  $('#dlg').innerHTML=`<div class="dh"><h2>Réglages</h2><button class="btn sm x" data-act="close">Fermer</button></div>
+  <div class="db">
+    <section><h3>Compte</h3><label class="mute" style="display:grid;gap:4px">Code allié<input id="sally" value="${esc(S.set.ally||'')}" inputmode="numeric" placeholder="123-456-789"></label>
+    <p class="mute" style="font-size:13px">La mise à jour lit ton profil public sur swgoh.gg. Les données sont aussi fraîches que la dernière synchronisation de swgoh.gg.</p></section>
+    <section ${manual?'style="outline:2px solid var(--gold);outline-offset:6px;border-radius:8px"':''}><h3>Import manuel (secours)</h3>
+    <p class="mute" style="font-size:14px">1. Ouvre <a style="color:var(--gold)" href="${API((S.set.ally||'').replace(/\D/g,''))}" target="_blank" rel="noopener">ton profil brut sur swgoh.gg</a>. 2. Sélectionne tout (Ctrl+A), copie, et colle ci-dessous. Tu peux aussi enregistrer la page en .json et l'importer.</p>
+    <textarea id="spaste" rows="4" style="width:100%" placeholder="Colle ici le JSON swgoh.gg…"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" data-act="paste">Importer le texte collé</button><button class="btn" data-act="file" data-kind="roster">Importer un fichier .json</button></div></section>
+    <section><h3>Synchronisation Google Drive</h3>
+    <p class="mute" style="font-size:14px">${GCLIENT?(DRIVE.on?`Activée. Tes favoris et escouades sont enregistrés dans le fichier « ${DFILE} » de ton Google Drive. Dernière synchro : ${S.meta.synced?new Date(S.meta.synced).toLocaleString('fr-FR'):'jamais'}.`:"Garde tes favoris et escouades dans ton Google Drive pour les retrouver sur tous tes appareils. L'appli n'a accès qu'au fichier qu'elle crée."):'Pas encore configurée.'}</p>
+    ${GCLIENT?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="drvsync">${DRIVE.on?'Synchroniser maintenant':'Connecter Google Drive'}</button>${DRIVE.on?'<button class="btn" data-act="drvoff">Déconnecter</button>':''}</div>`:''}</section>
+    <section><h3>Sauvegarde de mes favoris et escouades</h3>
+    <p class="mute" style="font-size:14px">Tes favoris et escouades sont enregistrés dans ce navigateur. Exporte-les pour les garder ou les passer sur un autre appareil.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="export">Exporter (.json)</button><button class="btn" data-act="file" data-kind="backup">Restaurer une sauvegarde</button></div></section>
+  </div>`;
+  delete $('#dlg').dataset.id;
+  if(!$('#dlg').open)$('#dlg').showModal();
+}
+function exportBackup(){
+  const data={app:'holocron',v:1,at:new Date().toISOString(),settings:S.set,favs:S.favs,squads:S.sq};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+  a.download='holocron-sauvegarde-'+new Date().toLocaleDateString('fr-CA')+'.json';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function restoreBackup(d){
+  if(d?.app!=='holocron')throw new Error("Ce fichier n'est pas une sauvegarde Holocron.");
+  if(!confirm('Remplacer tes favoris et escouades actuels par cette sauvegarde ?'))return;
+  S.favs=d.favs||{};S.sq=d.squads||defSquads();if(d.settings)S.set=d.settings;
+  save.favs();save.sq();save.set();render();toast('Sauvegarde restaurée.');
+}
+
+/* ---------- Synchronisation Google Drive ---------- */
+const GCLIENT='';   // identifiant client OAuth Google (renseigné après création)
+const DFILE='holocron-data.json';
+const DRIVE={tok:null,exp:0,fileId:LS.get('drive.file',null),on:LS.get('drive.on',false),dirty:LS.get('drive.dirty',false),busy:false,err:''};
+try{const t=JSON.parse(sessionStorage.getItem('holo.tok')||'null');if(t&&t[1]>Date.now()){DRIVE.tok=t[0];DRIVE.exp=t[1]}}catch(e){}
+S.meta=LS.get('meta',{upd:0,synced:0});
+function touch(){S.meta.upd=Date.now();LS.set('meta',S.meta);DRIVE.dirty=true;LS.set('drive.dirty',true);pushSoon();driveBadge()}
+save.favs=()=>{LS.set('favs',S.favs);touch()};
+save.sq=()=>{LS.set('squads',S.sq);touch()};
+save.set=()=>{LS.set('settings',S.set);touch()};
+const tokOk=()=>DRIVE.tok&&Date.now()<DRIVE.exp-60000;
+function getToken(interactive){
+  if(tokOk())return Promise.resolve(DRIVE.tok);
+  if(!interactive)return Promise.resolve(null);
+  return new Promise((res,rej)=>{
+    if(!GCLIENT)return rej(new Error("synchronisation pas encore configurée"));
+    if(!window.google?.accounts?.oauth2)return rej(new Error("le service de connexion Google n'est pas chargé (connexion internet ?)"));
+    const c=google.accounts.oauth2.initTokenClient({client_id:GCLIENT,scope:'https://www.googleapis.com/auth/drive.file',
+      callback:r=>{if(r.error)return rej(new Error(r.error_description||r.error));DRIVE.tok=r.access_token;DRIVE.exp=Date.now()+(+r.expires_in||3600)*1000;try{sessionStorage.setItem('holo.tok',JSON.stringify([DRIVE.tok,DRIVE.exp]))}catch(e){}res(DRIVE.tok)},
+      error_callback:e=>rej(new Error(e.type==='popup_closed'?'fenêtre Google fermée':e.type==='popup_failed_to_open'?'fenêtre Google bloquée par le navigateur':(e.message||e.type)))});
+    c.requestAccessToken({prompt:DRIVE.on?'':'consent'});
+  });
+}
+async function gfetch(path,opt={}){
+  if(!tokOk())throw new Error('auth');
+  const r=await fetch('https://www.googleapis.com'+path,{...opt,headers:{Authorization:'Bearer '+DRIVE.tok,...(opt.headers||{})}});
+  if(r.status===401){DRIVE.tok=null;throw new Error('auth')}
+  if(!r.ok)throw new Error('Google Drive a répondu '+r.status);
+  return r;
+}
+async function findFile(){
+  if(DRIVE.fileId){try{const f=await(await gfetch(`/drive/v3/files/${DRIVE.fileId}?fields=id,trashed`)).json();if(!f.trashed)return f.id}catch(e){if(e.message==='auth')throw e}}
+  const q=encodeURIComponent(`name='${DFILE}' and trashed=false`);
+  const j=await(await gfetch(`/drive/v3/files?q=${q}&spaces=drive&orderBy=modifiedTime desc&fields=files(id)`)).json();
+  DRIVE.fileId=j.files?.[0]?.id||null;LS.set('drive.file',DRIVE.fileId);return DRIVE.fileId;
+}
+const payload=()=>JSON.stringify({app:'holocron',v:1,upd:S.meta.upd,settings:{ally:S.set.ally},favs:S.favs,squads:S.sq});
+async function push(){
+  const body=payload();
+  if(DRIVE.fileId){await gfetch(`/upload/drive/v3/files/${DRIVE.fileId}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body})}
+  else{
+    const b='holocron'+uid(),meta=JSON.stringify({name:DFILE,mimeType:'application/json',description:'Favoris et escouades Holocron (SWGOH)'});
+    const mp=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
+    const j=await(await gfetch('/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp})).json();
+    DRIVE.fileId=j.id;LS.set('drive.file',j.id);
+  }
+  synced();
+}
+function synced(){DRIVE.dirty=false;LS.set('drive.dirty',false);S.meta.synced=Date.now();LS.set('meta',S.meta);DRIVE.err=''}
+function applyRemote(r){
+  S.favs=r.favs||{};S.sq=r.squads||defSquads();if(r.settings?.ally)S.set.ally=r.settings.ally;
+  LS.set('favs',S.favs);LS.set('squads',S.sq);LS.set('settings',S.set);
+  S.meta.upd=r.upd||Date.now();synced();render();
+}
+const hasLocal=()=>Object.keys(S.favs).length||S.sq.tabs.some(t=>t.squads.length);
+async function sync(interactive){
+  if(DRIVE.busy)return;DRIVE.busy=true;driveBadge();
+  try{
+    await getToken(interactive);if(!tokOk())return;
+    const first=!DRIVE.on;
+    if(first){DRIVE.on=true;LS.set('drive.on',true)}
+    const id=await findFile();
+    const remote=id?await(await gfetch(`/drive/v3/files/${id}?alt=media`)).json().catch(()=>null):null;
+    const rv=remote?.app==='holocron'?remote:null;
+    if(rv&&first&&hasLocal()){
+      if(confirm(`Des favoris et escouades existent déjà sur ton Google Drive (enregistrés le ${new Date(rv.upd).toLocaleString('fr-FR')}).\n\nOK : les récupérer sur cet appareil.\nAnnuler : les remplacer par ceux de cet appareil.`)){applyRemote(rv);toast('Données récupérées depuis Google Drive.')}
+      else{await push();toast('Google Drive mis à jour avec cet appareil.')}
+    }else if(rv&&(rv.upd||0)>(S.meta.upd||0)){applyRemote(rv);toast('Favoris et escouades récupérés depuis Google Drive.')}
+    else if(!rv||DRIVE.dirty||(S.meta.upd||0)>(rv.upd||0)){await push()}
+    else synced();
+  }catch(e){DRIVE.err=e.message==='auth'?'':e.message;if(interactive&&e.message!=='auth')toast('Synchronisation Google Drive impossible : '+e.message,1)}
+  finally{DRIVE.busy=false;driveBadge()}
+}
+let pushT;
+function pushSoon(){if(!DRIVE.on)return;clearTimeout(pushT);pushT=setTimeout(async()=>{if(!tokOk()||DRIVE.busy)return;DRIVE.busy=true;driveBadge();try{await push()}catch(e){DRIVE.err=e.message==='auth'?'':e.message}finally{DRIVE.busy=false;driveBadge()}},1500)}
+function driveBadge(){
+  const b=$('#bDrive');if(!b)return;
+  b.hidden=!GCLIENT;
+  let t,c='';
+  if(DRIVE.busy)t='Drive…';
+  else if(!DRIVE.on)t='Connecter Drive';
+  else if(DRIVE.err){t='Drive : erreur';c='warn'}
+  else if(DRIVE.dirty||!tokOk()){t=DRIVE.dirty?'Drive : à synchroniser':'Synchroniser Drive';c=DRIVE.dirty?'warn':''}
+  else t='Drive ✓';
+  b.textContent=t;b.className='btn '+c;
+  b.title=DRIVE.on?`Dernière synchro : ${S.meta.synced?new Date(S.meta.synced).toLocaleString('fr-FR'):'jamais'}`:'Garder favoris et escouades sur Google Drive';
+}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&DRIVE.dirty&&tokOk()&&!DRIVE.busy)push().catch(()=>{})});
+
+/* ---------- Rendu et événements ---------- */
+function render(){
+  renderHead();driveBadge();
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
+  if(!S.roster){$('#main').innerHTML=`<div class="empty"><h2 class="cond" style="color:var(--ink);font-size:28px">Bienvenue dans ton Holocron</h2><p>Clique sur <b>Mettre à jour</b> pour charger ton roster depuis swgoh.gg (code allié ${esc(S.set.ally)}).</p><button class="btn pri" data-act="update">Charger mon roster</button></div>`;return}
+  ({roster:renderRoster,favs:renderFavs,squads:renderSquads})[S.view]();
+}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b){S.view=b.dataset.view;render()}});
+$('#bUpd').addEventListener('click',()=>{if(DRIVE.on)sync(!tokOk());update()});
+$('#bDrive').addEventListener('click',()=>sync(true));
+$('#bSet').addEventListener('click',()=>openSettings());
+
+document.addEventListener('input',e=>{
+  const t=e.target;
+  const F={fq:'q',pq:'q'};
+  if(t.id==='fq'){S.f.q=t.value;drawGrid()}
+  else if(t.id==='pq'){S.pick.q=t.value;drawPicker()}
+});
+document.addEventListener('change',e=>{
+  const t=e.target,id=t.id;
+  const map={fal:'al',frole:'role',fcat:'cat',flvl:'lvl',fsort:'sort'};
+  if(map[id]){S.f[map[id]]=t.value;drawGrid();return}
+  if(id==='ffav'){S.f.fav=t.checked;drawGrid();return}
+  if(id==='pcat'){S.pick.cat=t.value;drawPicker();return}
+  if(id==='psort'){S.pick.sort=t.value;drawPicker();return}
+  if(id==='pfav'){S.pick.fav=t.checked;drawPicker();return}
+  if(id==='sally'){S.set.ally=t.value.replace(/\D/g,'');save.set();renderHead();return}
+  const did=$('#dlg').dataset.id;
+  if(did&&['dfav','dprio','dtgt','dnote'].includes(id)){
+    if(id==='dfav')setFav(did,t.checked);
+    else{setFav(did,true);$('#dfav').checked=true;const f=S.favs[did];if(id==='dprio')f.p=+t.value;if(id==='dtgt')f.t=t.value;if(id==='dnote')f.n=t.value;save.favs()}
+    return;
+  }
+  if(t.dataset.field){const s=findSq(t.closest('[data-sq]')?.dataset.sq);if(s){s[t.dataset.field]=t.value;save.sq()}}
+});
+$('#dlg').addEventListener('close',()=>{if(!S.roster)return render();renderHead();if(S.view==='roster'&&$('#grid'))drawGrid();else render()});
+$('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
+
+let fileKind='roster';
+$('#fileIn').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(fileKind==='backup')restoreBackup(j);else{await ingest(j,'fichier');$('#dlg').close()}}
+  catch(err){toast('Import impossible : '+err.message,1)}
+});
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  const act=b.dataset.act,card=b.closest('[data-id]'),sqEl=b.closest('[data-sq]');
+  switch(act){
+    case 'update':update();break;
+    case 'open':openDetail(card.dataset.id);break;
+    case 'fav':{const id=card.dataset.id;setFav(id,!S.favs[id]);b.classList.toggle('on',!!S.favs[id]);b.setAttribute('aria-pressed',!!S.favs[id]);if(S.f.fav)drawGrid();break}
+    case 'close':$('#dlg').close();break;
+    case 'changes':{const c=S.changes;$('#dlg').innerHTML=`<div class="dh"><div><h2>Depuis la mise à jour précédente</h2><div class="mute">PG ${kfmt(c.from)} → ${kfmt(c.to)} (${c.to>=c.from?'+':''}${kfmt(Math.abs(c.to-c.from))})</div></div><button class="btn sm x" data-act="close">Fermer</button></div><div class="db"><div class="chg">${c.list.map(([n,t])=>`<div><b>${esc(n)}</b> <span class="mute">${esc(t)}</span></div>`).join('')}</div></div>`;delete $('#dlg').dataset.id;$('#dlg').showModal();break}
+    case 'sqtab':S.sq.active=b.dataset.tab;save.sq();renderSquads();break;
+    case 'addtab':{const n=prompt("Nom du nouvel onglet (ex. Conquête, Défense TW) :");if(!n)break;const sz=+prompt('Taille des escouades (1 à 5) :','5');const size=Math.min(5,Math.max(1,sz||5));const t={id:uid(),name:n.slice(0,30),size,squads:[]};S.sq.tabs.push(t);S.sq.active=t.id;save.sq();renderSquads();break}
+    case 'deltab':{const T=curTab();if(T.fixed||!confirm(`Supprimer l'onglet « ${T.name} » et ses escouades ?`))break;S.sq.tabs=S.sq.tabs.filter(t=>t!==T);S.sq.active=S.sq.tabs[0].id;save.sq();renderSquads();break}
+    case 'clrtab':{const T=curTab();if(!T.squads.length||!confirm(`Supprimer toutes les escouades de « ${T.name} » ?`))break;T.squads=[];save.sq();renderSquads();break}
+    case 'addsq':{const T=curTab();T.squads.push({id:uid(),name:'Escouade '+(T.squads.length+1),note:'',units:Array(T.size).fill(null)});save.sq();renderSquads();break}
+    case 'sqdel':{const T=curTab(),s=findSq(sqEl.dataset.sq);if(s.units.some(Boolean)&&!confirm(`Supprimer « ${s.name} » ?`))break;T.squads=T.squads.filter(x=>x!==s);save.sq();renderSquads();break}
+    case 'squp':case 'sqdown':{const T=curTab(),i=T.squads.findIndex(x=>x.id===sqEl.dataset.sq),k=act==='squp'?i-1:i+1;if(k<0||k>=T.squads.length)break;[T.squads[i],T.squads[k]]=[T.squads[k],T.squads[i]];save.sq();renderSquads();break}
+    case 'slot':openPicker(sqEl.dataset.sq,+b.dataset.j);break;
+    case 'slotrm':{const s=findSq(sqEl.dataset.sq),j=+b.closest('[data-j]').dataset.j;s.units[j]=null;save.sq();renderSquads();break}
+    case 'pick':{const s=findSq(S.pick.sq);s.units[S.pick.j]=b.dataset.id;save.sq();$('#dlg').close();break}
+    case 'paste':{const v=$('#spaste').value.trim();if(!v)break;try{await ingest(JSON.parse(v),'import manuel');$('#dlg').close()}catch(err){toast('Import impossible : '+err.message,1)}break}
+    case 'file':fileKind=b.dataset.kind;$('#fileIn').click();break;
+    case 'export':exportBackup();break;
+    case 'drvsync':$('#dlg').close();sync(true);break;
+    case 'drvoff':{if(!confirm("Arrêter la synchronisation Google Drive sur cet appareil ? Le fichier reste dans ton Drive."))break;try{if(DRIVE.tok)google.accounts.oauth2.revoke(DRIVE.tok)}catch(e){}DRIVE.tok=null;DRIVE.on=false;LS.set('drive.on',false);try{sessionStorage.removeItem('holo.tok')}catch(e){}$('#dlg').close();driveBadge();break}
+  }
+});
+
+/* ---------- Démarrage ---------- */
+(async()=>{
+  const r=await idbGet('roster');
+  if(r){S.roster=r;index()}
+  render();
+  if(DRIVE.on&&tokOk())sync(false);
+})();
+}
+</script>
+</body>
+</html>
