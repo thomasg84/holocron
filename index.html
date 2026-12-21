@@ -63,6 +63,8 @@ nav.tabs button.on{color:var(--ink);border-color:var(--gold)}
     <button data-view="roster" class="on">Roster</button>
     <button data-view="favs">Favoris &amp; farm</button>
     <button data-view="squads">Escouades</button>
+    <button data-view="mods">Mods</button>
+    <button data-view="hist">Historique</button>
   </nav>
 </header>
 <div id="msg"></div>
@@ -87,7 +89,7 @@ main{max-width:1240px;margin:auto;padding:14px 16px 60px}
 .stars{margin-top:8px;font-size:11px;letter-spacing:-1px;color:#3a4763}
 .stars i{font-style:normal}.stars i.on{color:var(--gold)}
 .nm{font-weight:600;font-size:13px;line-height:1.2;margin-top:2px;min-height:2.4em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.sub{display:flex;gap:6px;justify-content:center;font-size:12px;margin-top:2px;flex-wrap:wrap}
+.sub{min-height:18px;display:flex;gap:6px;justify-content:center;font-size:12px;margin-top:2px;flex-wrap:wrap}
 .z{color:var(--z);font-weight:700}.o{color:var(--o);font-weight:700}.gp{color:var(--mute)}
 .fav{position:absolute;top:4px;left:4px;width:30px;height:30px;border:0;background:none;color:#3a4763;font-size:20px;line-height:1;padding:0}
 .fav.on{color:var(--gold)}
@@ -166,6 +168,31 @@ dialog::backdrop{background:#000a}
 @media(max-width:560px){.slot{min-height:100px}.slot .snm{font-size:11px}.grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.por{width:68px;height:68px}}
 </style>
 
+
+<style>
+.mgrp{margin-bottom:18px}.mgrp h3{margin:0 0 8px;font-size:19px}
+.mrow.ok{opacity:.6}
+.iss{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.ik{font-size:12px;padding:2px 8px;border-radius:6px;background:var(--pan2);border:1px solid var(--line)}
+.ik.spd{border-color:var(--ds);color:#ff8a95}.ik.roll{border-color:var(--gold);color:var(--gold)}.ik.five,.ik.lvl,.ik.miss{border-color:#6d7c96}
+.wd{position:absolute;bottom:4px;left:4px;width:18px;height:18px;border-radius:50%;background:var(--ds);color:#fff;font:700 12px/18px Barlow,sans-serif}
+.olist{display:grid;gap:4px}
+.orow{display:flex;gap:8px;align-items:center}
+.rk{width:24px;text-align:right;color:var(--mute);font:700 15px "Barlow Condensed",sans-serif}
+.oc{display:inline-flex;gap:6px;align-items:center;padding:3px 10px 3px 3px;border-radius:20px;border:2px solid;font-size:14px;background:var(--pan2)}
+.oc img{width:26px;height:26px;border-radius:50%}
+.oc.me{border-color:var(--ls)}.oc.op{border-color:var(--ds)}
+.legend .oc{padding:3px 10px}
+.sim{margin:0;padding-left:28px;columns:2 220px;font-size:14px}
+.sim li{margin:2px 0;padding-left:4px;border-left:3px solid}.sim li.me{border-color:var(--ls)}.sim li.op{border-color:var(--ds)}
+.hk{display:flex;flex-wrap:wrap;gap:28px;margin:4px 0 18px}
+.chart{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.chart h3{margin:0 0 6px;font-size:19px}
+.cv{position:relative}
+.tip{position:absolute;background:#0d1424;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px;pointer-events:none;white-space:nowrap}
+details summary{cursor:pointer;color:var(--mute);margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+</style>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
 <script>
@@ -252,7 +279,8 @@ async function ingest(j,source){
   if(ch){S.changes=ch;LS.set('changes',ch)}
   S.roster=next;index();
   await idbSet('roster',next);
-  if(!S.hist.length||S.hist.at(-1).gp!==next.player.gp){S.hist.push({t:Date.now(),gp:next.player.gp});S.hist=S.hist.slice(-120);LS.set('history',S.hist)}
+  const hp=histPoint(next),lh=S.hist.at(-1);
+  if(!lh||lh.gp!==hp.gp||lh.r7!==hp.r7){S.hist=mergeHist(S.hist,[hp]);LS.set('history',S.hist);touch()}
   render();
   toast(`Roster mis à jour (${source}) : ${chars().length} personnages.`+(ch?` ${ch.list.length} progression(s) depuis la dernière fois.`:''));
 }
@@ -332,7 +360,7 @@ function drawGrid(){
     ${por(u,'open')}
     <button class="fav ${S.favs[u.id]?'on':''}" data-act="fav" aria-label="Favori" aria-pressed="${!!S.favs[u.id]}">★</button>
     ${stars(u.stars)}<div class="nm">${esc(u.name)}</div>
-    <div class="sub">${u.z?`<span class="z" title="Zêtas">ζ${u.z}</span>`:''}${u.o?`<span class="o" title="Omicrons">Ο${u.o}</span>`:''}<span class="gp">${kfmt(u.gp)}</span></div>
+    <div class="sub">${u.z?`<span class="z" title="Zêtas">ζ${u.z}</span>`:''}${u.o?`<span class="o" title="Omicrons">Ο${u.o}</span>`:''}</div>
   </div>`).join('')||'<div class="empty">Aucun personnage ne correspond.</div>';
 }
 
@@ -362,7 +390,7 @@ function openDetail(id){
     </section>
     <section><h3>Statistiques</h3><div class="statg">${STATS.map(([k,l,t])=>`<div class="stat"><span class="mute">${l}</span><b>${fstat(u.st[k],t)}</b></div>`).join('')}</div></section>
     <section><h3>Capacités</h3><div class="abil">${u.ab.map(a=>`<div><span>${esc(a.n)} ${a.z?`<span class="z" title="${a.zl?'Zêta appris':'Zêta non appris'}" style="opacity:${a.zl?1:.35}">ζ</span>`:''}${a.o?` <span class="o" title="${a.ol?'Omicron appris':'Omicron non appris'}" style="opacity:${a.ol?1:.35}">Ο</span>`:''}</span><span class="mute">${a.t}/${a.m}</span></div>`).join('')}</div></section>
-    <section><h3>Mods</h3>${u.mods.length?`<div class="modg">${u.mods.map(md=>`<div class="mod"><div class="mh"><span>${SLOT[md.slot]||md.slot} · ${SET[md.set]||md.set}</span><span class="mute">${md.rar}·${'ABCDE'[5-md.tier]||''}</span></div><div>${esc(tr(md.pri[0]))} ${esc(md.pri[1])}</div>${md.sec.map(s=>`<div class="${s[0]==='Speed'?'spd':'mute'}">${esc(tr(s[0]))} ${esc(s[1])} <small>(${s[2]})</small></div>`).join('')}</div>`).join('')}</div>`:'<p class="mute">Aucun mod.</p>'}</section>
+    <section><h3>Mods</h3>${(()=>{const is=modIssues(u);return is.length?`<div class="iss" style="margin-bottom:8px">${is.map(([k,t])=>`<span class="ik ${k}">${esc(t)}</span>`).join('')}</div>`:''})()}${u.mods.length?`<div class="modg">${u.mods.map(md=>`<div class="mod"><div class="mh"><span>${SLOT[md.slot]||md.slot} · ${SET[md.set]||md.set}</span><span class="mute">${md.rar}·${'ABCDE'[5-md.tier]||''}</span></div><div>${esc(tr(md.pri[0]))} ${esc(md.pri[1])}</div>${md.sec.map(s=>`<div class="${s[0]==='Speed'?'spd':'mute'}">${esc(tr(s[0]))} ${esc(s[1])} <small>(${s[2]})</small></div>`).join('')}</div>`).join('')}</div>`:'<p class="mute">Aucun mod.</p>'}</section>
     <section><h3>Escouades</h3>${used.length?`<div class="tags">${used.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>`:'<p class="mute">Placé dans aucune escouade.</p>'}</section>
   </div>`;
   $('#dlg').dataset.id=id;
@@ -399,7 +427,7 @@ function squadHtml(T,s){
   return `<article class="squad" data-sq="${esc(s.id)}"><header>
     <input class="sqname" data-field="name" value="${esc(s.name)}" aria-label="Nom de l'escouade">
     <span class="sqgp">${kfmt(gp)} PG</span>
-    <button class="ib" data-act="squp" aria-label="Monter">↑</button><button class="ib" data-act="sqdown" aria-label="Descendre">↓</button><button class="ib" data-act="sqdel" aria-label="Supprimer">✕</button></header>
+    <button class="ib" data-act="order" aria-label="Ordre des tours" title="Ordre des tours">⚡</button><button class="ib" data-act="squp" aria-label="Monter">↑</button><button class="ib" data-act="sqdown" aria-label="Descendre">↓</button><button class="ib" data-act="sqdel" aria-label="Supprimer">✕</button></header>
     <div class="slots" style="--n:${T.size}">${s.units.map((id,j)=>slotHtml(id,j)).join('')}</div>
     <input class="sqnote" data-field="note" value="${esc(s.note||'')}" placeholder="Notes : contre quoi, ordre, mods à revoir…" aria-label="Notes"></article>`;
 }
@@ -407,7 +435,7 @@ function slotHtml(id,j){
   const u=id&&S.byId[id];
   if(!id)return `<button class="slot emp" data-act="slot" data-j="${j}" aria-label="Ajouter">+<small>${j===0?'Chef':''}</small></button>`;
   if(!u)return `<div class="slot" data-j="${j}"><button class="rm" data-act="slotrm" aria-label="Retirer">✕</button><div class="snm">${esc(id)} (absent)</div></div>`;
-  return `<div class="slot" data-j="${j}">${j===0?'<span class="lead">CHEF</span>':''}${por(u,'slot',`data-j="${j}"`)}<button class="rm" data-act="slotrm" aria-label="Retirer">✕</button><div class="snm">${esc(u.name)}</div><div class="sp">⚡${Math.round(u.st[5]||0)}</div></div>`;
+  return `<div class="slot" data-j="${j}">${j===0?'<span class="lead">CHEF</span>':''}${por(u,'slot',`data-j="${j}"`)}<button class="rm" data-act="slotrm" aria-label="Retirer">✕</button><div class="snm">${esc(u.name)}</div><div class="sp">⚡${Math.round(u.st[5]||0)}</div>${GAC_TABS.includes(curTab().id)&&modIssues(u).length?`<span class="wd" title="${esc(modIssues(u).map(x=>x[1]).join(' · '))}">!</span>`:''}</div>`;
 }
 function findSq(id){return curTab().squads.find(s=>s.id===id)}
 
@@ -474,6 +502,141 @@ function restoreBackup(d){
   save.favs();save.sq();save.set();render();toast('Sauvegarde restaurée.');
 }
 
+/* ---------- Contrôle des mods ---------- */
+const GAC_TABS=['gac5','gac3'];
+const modCfg=()=>({spd:+S.set.modSpd||250,sec:+S.set.modSec||10,scope:S.set.modScope||'gac'});
+const secSpd=m=>{const s=m.sec.find(x=>x[0]==='Speed');return s?parseFloat(s[1]):0};
+const isSpdArrow=m=>m.slot===3&&m.pri[0]==='Speed';
+function modIssues(u,c=modCfg()){
+  const out=[],ms=u.mods||[],spd=Math.round(u.st[5]||0);
+  if(spd<c.spd)out.push(['spd',`Vitesse ${spd} (seuil ${c.spd})`]);
+  if(ms.length<6)out.push(['miss',`${6-ms.length} mod${ms.length<5?'s':''} manquant${ms.length<5?'s':''}`]);
+  const five=ms.filter(m=>m.rar<6);
+  if(five.length)out.push(['five',`${five.length} mod${five.length>1?'s':''} 5 points : ${five.map(m=>SLOT[m.slot]).join(', ')}`]);
+  const lvl=ms.filter(m=>m.lvl<15);
+  if(lvl.length)out.push(['lvl',`${lvl.length} mod${lvl.length>1?'s':''} sous le niveau 15`]);
+  const bad=ms.filter(m=>!isSpdArrow(m)&&secSpd(m)<c.sec);
+  if(bad.length)out.push(['roll',`Mal tiré${bad.length>1?'s':''} : ${bad.map(m=>SLOT[m.slot]+(secSpd(m)?' +'+secSpd(m):' sans vitesse')).join(', ')}`]);
+  return out;
+}
+const ISS={spd:'Vitesse',miss:'Manquant',five:'5 points',lvl:'Niveau',roll:'Mal tiré'};
+function modScopeGroups(c){
+  if(c.scope==='favs')return[{title:'Favoris',ids:Object.keys(S.favs).filter(id=>S.byId[id])}];
+  const tabs=S.sq.tabs.filter(t=>c.scope==='all'||GAC_TABS.includes(t.id));
+  return tabs.flatMap(t=>t.squads.map(s=>({title:t.name+' · '+s.name,ids:s.units.filter(id=>id&&S.byId[id])}))).filter(g=>g.ids.length);
+}
+function renderMods(){
+  const c=modCfg(),groups=modScopeGroups(c);
+  const all=[...new Set(groups.flatMap(g=>g.ids))],withIss=all.filter(id=>modIssues(S.byId[id],c).length);
+  const cnt={};for(const id of all)for(const [k] of modIssues(S.byId[id],c))cnt[k]=(cnt[k]||0)+1;
+  $('#main').innerHTML=`<div class="filters">
+    <label>Seuil de vitesse <input type="number" id="mspd" value="${c.spd}" min="0" max="500" style="width:90px"></label>
+    <label>Vitesse secondaire mini <input type="number" id="msec" value="${c.sec}" min="0" max="30" style="width:80px"></label>
+    <select id="mscope" aria-label="Portée">${opt('gac','Escouades GAC',c.scope)+opt('all','Toutes les escouades',c.scope)+opt('favs','Favoris',c.scope)}</select>
+  </div>
+  <p class="count">${all.length} perso${all.length>1?'s':''} contrôlé${all.length>1?'s':''} · <b style="color:var(--ink)">${withIss.length}</b> à revoir${Object.keys(cnt).length?' · '+Object.entries(cnt).map(([k,n])=>`${ISS[k]} : ${n}`).join(' · '):''}. « Mal tiré » = mod (hors flèche vitesse) avec moins de ${c.sec} de vitesse en secondaire.</p>
+  ${groups.length?groups.map(g=>`<section class="mgrp"><h3>${esc(g.title)}</h3><div class="rows">${g.ids.map(id=>{const u=S.byId[id],is=modIssues(u,c);return `<div class="frow mrow ${is.length?'':'ok'}" data-id="${esc(id)}">${por(u,'open')}
+    <div><div class="t">${esc(u.name)} <span class="mute" style="font-weight:400">⚡${Math.round(u.st[5]||0)}</span></div>${is.length?`<div class="iss">${is.map(([k,t])=>`<span class="ik ${k}">${esc(t)}</span>`).join('')}</div>`:'<div class="mute" style="font-size:13px">Rien à signaler</div>'}</div>
+    <span class="prio ${is.length?'p2':'p3'}">${is.length?is.length+' point'+(is.length>1?'s':''):'OK'}</span></div>`}).join('')}</div></section>`).join(''):'<div class="empty">Aucun personnage à contrôler. Remplis d\'abord tes escouades GAC (ou change la portée).</div>'}`;
+}
+
+/* ---------- Ordre des tours ---------- */
+S.opp=LS.get('opp',{code:'',units:[],bMe:0,bOpp:0});
+S.oppR=null;S.oppQ='';S.orderSq=null;
+const saveOpp=()=>LS.set('opp',S.opp);
+function openOrder(sqId){S.orderSq=sqId;renderOrder();delete $('#dlg').dataset.id;if(!$('#dlg').open)$('#dlg').showModal()}
+function orderTeams(){
+  const sq=findSq(S.orderSq);
+  const me=(sq?.units||[]).filter(id=>id&&S.byId[id]).map(id=>({side:'me',id,name:S.byId[id].name,spd:Math.round(S.byId[id].st[5]||0)+(+S.opp.bMe||0)}));
+  const op=S.opp.units.map(u=>({side:'op',id:u.id,name:u.name,spd:u.spd+(+S.opp.bOpp||0)}));
+  return{sq,me,op};
+}
+function simulate(units,n=15){
+  const ev=[];for(const u of units)if(u.spd>0)for(let k=1;k<=n;k++)ev.push({u,t:k*1000/u.spd,k});
+  return ev.sort((a,b)=>a.t-b.t||b.u.spd-a.u.spd).slice(0,n);
+}
+function chip(u){return `<span class="oc ${u.side}"><img alt="" src="${IMG(u.id||'')}" onerror="this.style.visibility='hidden'">${esc(u.name)} <b>${u.spd}</b></span>`}
+function renderOrder(){
+  const{sq,me,op}=orderTeams();if(!sq)return;
+  const T=curTab(),all=[...me,...op].sort((a,b)=>b.spd-a.spd);
+  const sim=simulate(all);
+  $('#dlg').innerHTML=`<div class="dh"><div><h2>Ordre des tours</h2><div class="mute">${esc(T.name)} · ${esc(sq.name)}</div></div><button class="btn sm x" data-act="close">Fermer</button></div>
+  <div class="db">
+    <section><h3>Adversaire</h3>
+      <div class="filters" style="margin:0 0 8px"><input id="oppcode" inputmode="numeric" placeholder="Code allié adverse" value="${esc(S.opp.code)}" style="flex:0 1 200px" aria-label="Code allié adverse"><button class="btn" data-act="oppload">Charger son roster</button>${S.oppR?`<span class="mute">${esc(S.oppR.player.name)} · ${S.oppR.units.filter(u=>u.ct===1).length} persos</span>`:''}</div>
+      ${S.oppR?`<input type="search" id="oppq" placeholder="Chercher un perso adverse…" value="${esc(S.oppQ)}" style="width:100%" aria-label="Recherche adverse"><div class="plist" id="opplist" style="margin-top:8px;max-height:230px;overflow:auto"></div>`:''}
+      <div class="filters" style="margin:8px 0 0"><input id="mname" placeholder="Ou saisie manuelle : nom" style="flex:1 1 160px" aria-label="Nom"><input id="mspdv" type="number" placeholder="Vitesse" style="width:100px" aria-label="Vitesse"><button class="btn" data-act="manadd">Ajouter</button></div>
+      <div class="tags" style="margin-top:8px">${S.opp.units.map((u,i)=>`<span class="tag">${esc(u.name)} ⚡${u.spd} <button class="ib" data-act="opprm" data-i="${i}" aria-label="Retirer" style="min-width:24px;min-height:24px">✕</button></span>`).join('')||'<span class="mute">Aucun adversaire ajouté.</span>'}</div>
+    </section>
+    <section><h3>Bonus de vitesse</h3><div class="filters" style="margin:0">
+      <label>Mon équipe + <input type="number" id="bme" value="${+S.opp.bMe||0}" style="width:80px"></label>
+      <label>Adversaire + <input type="number" id="bopp" value="${+S.opp.bOpp||0}" style="width:80px"></label></div>
+      <p class="mute" style="font-size:13px;margin:6px 0 0">Vitesses du profil, hors bonus de chef, d'unique ou de début de combat : ajoute-les ici si besoin.</p></section>
+    <section><h3>Classement par vitesse</h3>${all.length?`<div class="olist">${all.map((u,i)=>`<div class="orow ${u.side}"><span class="rk">${i+1}</span>${chip(u)}${i<all.length-1&&all[i+1].side!==u.side&&u.spd===all[i+1].spd?'<span class="mute">égalité</span>':''}</div>`).join('')}</div>`:'<p class="mute">Escouade vide.</p>'}</section>
+    ${sim.length?`<section><h3>15 premières actions</h3><ol class="sim">${sim.map(e=>`<li class="${e.u.side}">${esc(e.u.name)}${e.k>1?` <span class="mute">(${e.k}<sup>e</sup> tour)</span>`:''}</li>`).join('')}</ol>
+    <p class="mute" style="font-size:13px">Simulation simple : barre de tour qui se remplit selon la vitesse, sans gain ni perte de barre de tour.</p></section>`:''}
+    <p class="legend"><span class="oc me">Mon équipe</span> <span class="oc op">Adversaire</span></p>
+  </div>`;
+  drawOppList();
+}
+function drawOppList(){
+  const el=$('#opplist');if(!el||!S.oppR)return;
+  const q=S.oppQ.toLowerCase();
+  const cand=S.oppR.units.filter(u=>u.ct===1&&(!q||u.name.toLowerCase().includes(q)||(META[u.id]?.cats||[]).some(c=>c.toLowerCase().includes(q)))&&!S.opp.units.some(x=>x.id===u.id)).sort((a,b)=>(b.st[5]||0)-(a.st[5]||0)).slice(0,60);
+  el.innerHTML=cand.map(u=>`<button class="pick" data-act="oppadd" data-id="${esc(u.id)}"><span class="por ${META[u.id]?.al||'N'}" style="display:block"><img loading="lazy" alt="" src="${IMG(u.id)}" onerror="this.style.visibility='hidden'">${badge(u)}</span><div class="nm">${esc(u.name)}</div><div class="why">⚡${Math.round(u.st[5]||0)}</div></button>`).join('')||'<div class="mute">Aucun résultat.</div>';
+}
+async function loadOpp(){
+  const code=(S.opp.code||'').replace(/\D/g,'');
+  if(code.length!==9){toast('Code allié adverse invalide (9 chiffres).',1);return}
+  const b=document.querySelector('[data-act=oppload]');if(b){b.disabled=true;b.textContent='Chargement…'}
+  try{const r=await fetch(API(code),{cache:'no-store'});if(!r.ok)throw new Error(r.status===404?'joueur introuvable sur swgoh.gg':'HTTP '+r.status);S.oppR=normalize(await r.json());renderOrder()}
+  catch(e){toast('Roster adverse indisponible : '+e.message,1);if(b){b.disabled=false;b.textContent='Charger son roster'}}
+}
+
+/* ---------- Historique ---------- */
+function histPoint(R){const cs=R.units.filter(u=>u.ct===1);return{t:Date.now(),gp:R.player.gp,r7:cs.filter(u=>u.relic!=null&&u.relic>=7).length,gl:cs.filter(u=>u.gl).length}}
+function mergeHist(a,b){const m=new Map();for(const h of[...(a||[]),...(b||[])])m.set(h.t,{...m.get(h.t),...h});return[...m.values()].sort((x,y)=>x.t-y.t).slice(-400)}
+function renderHist(){
+  const H=S.hist;
+  const last=H.at(-1),first=H[0];
+  $('#main').innerHTML=H.length<2?`<div class="empty">L'historique se construit à chaque mise à jour : ${H.length?'1 point enregistré pour l\'instant':'aucun point pour l\'instant'}. Reviens après quelques mises à jour pour voir les courbes.</div>`:`
+  <div class="hk">${[['PG total',kfmt(last.gp),last.gp-first.gp,kfmt],['R7+',last.r7??'–',last.r7!=null&&first.r7!=null?last.r7-first.r7:null,String],['GL',last.gl??'–',last.gl!=null&&first.gl!=null?last.gl-first.gl:null,String]].map(([l,v,d,f])=>`<div class="kpi"><b>${esc(v)}${d?`<span class="up">${d>0?'+':'−'}${esc(f(Math.abs(d)))}</span>`:''}</b><span>${l} · depuis le ${new Date(first.t).toLocaleDateString('fr-FR')}</span></div>`).join('')}</div>
+  <section class="chart"><h3>PG total</h3><div class="cv" id="cgp"></div></section>
+  <section class="chart"><h3>Personnages R7 et plus</h3><div class="cv" id="cr7"></div></section>
+  <details><summary>Tableau des mises à jour (${H.length})</summary><div class="scroll"><table><thead><tr><th>Date</th><th>PG</th><th>Écart</th><th>R7+</th><th>GL</th></tr></thead><tbody>${H.slice().reverse().map((h,i,a)=>{const p=a[i+1];return `<tr><td>${new Date(h.t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</td><td>${fmt(h.gp)}</td><td>${p?(h.gp>=p.gp?'+':'−')+fmt(Math.abs(h.gp-p.gp)):''}</td><td>${h.r7??'–'}</td><td>${h.gl??'–'}</td></tr>`}).join('')}</tbody></table></div></details>`;
+  if(H.length>=2){lineChart($('#cgp'),H.map(h=>({t:h.t,v:h.gp})),kfmt,v=>fmt(v)+' PG');lineChart($('#cr7'),H.filter(h=>h.r7!=null).map(h=>({t:h.t,v:h.r7})),String,v=>v+' persos R7+')}
+}
+function lineChart(el,pts,axf,tipf){
+  if(!el)return;
+  if(pts.length<2){el.innerHTML='<p class="mute">Pas encore assez de points.</p>';return}
+  const W=Math.max(280,el.clientWidth),H=220,m={l:58,r:16,t:14,b:30},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const t0=pts[0].t,t1=pts.at(-1).t||t0+1;let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v));
+  if(lo===hi){lo-=1;hi+=1}const pad=(hi-lo)*.12;lo-=pad;hi+=pad;
+  const X=t=>m.l+(t1===t0?iw/2:(t-t0)/(t1-t0)*iw),Y=v=>m.t+ih-(v-lo)/(hi-lo)*ih;
+  const ints=pts.every(p=>Number.isInteger(p.v))&&hi-lo<=7;
+  const ticks=ints?Array.from({length:Math.floor(hi)-Math.ceil(lo)+1},(_,i)=>Math.ceil(lo)+i):[0,1,2,3].map(i=>lo+(hi-lo)*i/3);
+  const dates=[t0,(t0+t1)/2,t1];
+  const d=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)).join('');
+  el.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="Courbe">
+    ${ticks.map(v=>`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#24324d"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" fill="#8c99b0" font-size="12">${esc(axf(Math.round(v)))}</text>`).join('')}
+    ${dates.map((t,i)=>`<text x="${X(t)}" y="${H-8}" text-anchor="${['start','middle','end'][i]}" fill="#8c99b0" font-size="12">${new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</text>`).join('')}
+    <path d="${d}" fill="none" stroke="#f5c542" stroke-width="2" stroke-linejoin="round"/>
+    ${pts.length<=40?pts.map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="4" fill="#f5c542" stroke="#121a2b" stroke-width="2"/>`).join(''):''}
+    <text x="${Math.min(X(t1),W-m.r)}" y="${Y(pts.at(-1).v)-10}" text-anchor="end" fill="#e8edf6" font-size="13" font-weight="600">${esc(axf(pts.at(-1).v))}</text>
+    <line class="xh" y1="${m.t}" y2="${m.t+ih}" stroke="#8c99b0" stroke-dasharray="3 3" visibility="hidden"/>
+    <rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg><div class="tip" hidden></div>`;
+  const svg=el.querySelector('svg'),xh=svg.querySelector('.xh'),tip=el.querySelector('.tip');
+  svg.addEventListener('pointermove',e=>{
+    const r=svg.getBoundingClientRect(),x=e.clientX-r.left;
+    let best=pts[0];for(const p of pts)if(Math.abs(X(p.t)-x)<Math.abs(X(best.t)-x))best=p;
+    xh.setAttribute('x1',X(best.t));xh.setAttribute('x2',X(best.t));xh.setAttribute('visibility','visible');
+    tip.hidden=false;tip.textContent=new Date(best.t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+' · '+tipf(best.v);
+    tip.style.left=Math.min(Math.max(0,X(best.t)-80),W-170)+'px';tip.style.top=Math.max(0,Y(best.v)-44)+'px';
+  });
+  svg.addEventListener('pointerleave',()=>{xh.setAttribute('visibility','hidden');tip.hidden=true});
+}
+addEventListener('resize',()=>{if(S.view==='hist'&&S.roster){clearTimeout(lineChart.t);lineChart.t=setTimeout(renderHist,200)}});
+
 /* ---------- Synchronisation Google Drive ---------- */
 const GCLIENT='356427605966-3kd6a6t47qcoth4hrid2mrt9t6kfjdvl.apps.googleusercontent.com';   // identifiant client OAuth (projet Google Cloud « Holocron »)
 const DFILE='holocron-data.json';
@@ -510,7 +673,7 @@ async function findFile(){
   const j=await(await gfetch(`/drive/v3/files?q=${q}&spaces=drive&orderBy=modifiedTime desc&fields=files(id)`)).json();
   DRIVE.fileId=j.files?.[0]?.id||null;LS.set('drive.file',DRIVE.fileId);return DRIVE.fileId;
 }
-const payload=()=>JSON.stringify({app:'holocron',v:1,upd:S.meta.upd,settings:{ally:S.set.ally},favs:S.favs,squads:S.sq});
+const payload=()=>JSON.stringify({app:'holocron',v:1,upd:S.meta.upd,settings:{ally:S.set.ally,modSpd:S.set.modSpd,modSec:S.set.modSec,modScope:S.set.modScope},favs:S.favs,squads:S.sq,hist:S.hist});
 async function push(){
   const body=payload();
   if(DRIVE.fileId){await gfetch(`/upload/drive/v3/files/${DRIVE.fileId}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body})}
@@ -524,7 +687,8 @@ async function push(){
 }
 function synced(){DRIVE.dirty=false;LS.set('drive.dirty',false);S.meta.synced=Date.now();LS.set('meta',S.meta);DRIVE.err=''}
 function applyRemote(r){
-  S.favs=r.favs||{};S.sq=r.squads||defSquads();if(r.settings?.ally)S.set.ally=r.settings.ally;
+  S.favs=r.favs||{};S.sq=r.squads||defSquads();if(r.settings)S.set={...S.set,...Object.fromEntries(Object.entries(r.settings).filter(([,v])=>v!=null))};
+  S.hist=mergeHist(S.hist,r.hist);LS.set('history',S.hist);
   LS.set('favs',S.favs);LS.set('squads',S.sq);LS.set('settings',S.set);
   S.meta.upd=r.upd||Date.now();synced();render();
 }
@@ -538,6 +702,7 @@ async function sync(interactive){
     const id=await findFile();
     const remote=id?await(await gfetch(`/drive/v3/files/${id}?alt=media`)).json().catch(()=>null):null;
     const rv=remote?.app==='holocron'?remote:null;
+    if(rv?.hist){const n=mergeHist(S.hist,rv.hist);if(n.length!==S.hist.length){S.hist=n;LS.set('history',n);DRIVE.dirty=true}}
     if(rv&&first&&hasLocal()){
       if(confirm(`Des favoris et escouades existent déjà sur ton Google Drive (enregistrés le ${new Date(rv.upd).toLocaleString('fr-FR')}).\n\nOK : les récupérer sur cet appareil.\nAnnuler : les remplacer par ceux de cet appareil.`)){applyRemote(rv);toast('Données récupérées depuis Google Drive.')}
       else{await push();toast('Google Drive mis à jour avec cet appareil.')}
@@ -568,7 +733,7 @@ function render(){
   renderHead();driveBadge();
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
   if(!S.roster){$('#main').innerHTML=`<div class="empty"><h2 class="cond" style="color:var(--ink);font-size:28px">Bienvenue dans ton Holocron</h2><p>Clique sur <b>Mettre à jour</b> pour charger ton roster depuis swgoh.gg (code allié ${esc(S.set.ally)}).</p><button class="btn pri" data-act="update">Charger mon roster</button></div>`;return}
-  ({roster:renderRoster,favs:renderFavs,squads:renderSquads})[S.view]();
+  ({roster:renderRoster,favs:renderFavs,squads:renderSquads,mods:renderMods,hist:renderHist})[S.view]();
 }
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b){S.view=b.dataset.view;render()}});
 $('#bUpd').addEventListener('click',()=>{if(DRIVE.on)sync(!tokOk());update()});
@@ -580,6 +745,7 @@ document.addEventListener('input',e=>{
   const F={fq:'q',pq:'q'};
   if(t.id==='fq'){S.f.q=t.value;drawGrid()}
   else if(t.id==='pq'){S.pick.q=t.value;drawPicker()}
+  else if(t.id==='oppq'){S.oppQ=t.value;drawOppList()}
 });
 document.addEventListener('change',e=>{
   const t=e.target,id=t.id;
@@ -589,6 +755,9 @@ document.addEventListener('change',e=>{
   if(id==='pcat'){S.pick.cat=t.value;drawPicker();return}
   if(id==='psort'){S.pick.sort=t.value;drawPicker();return}
   if(id==='pfav'){S.pick.fav=t.checked;drawPicker();return}
+  if(id==='mspd'||id==='msec'||id==='mscope'){S.set[{mspd:'modSpd',msec:'modSec',mscope:'modScope'}[id]]=id==='mscope'?t.value:+t.value;save.set();renderMods();return}
+  if(id==='oppcode'){S.opp.code=t.value.replace(/\D/g,'');saveOpp();return}
+  if(id==='bme'||id==='bopp'){S.opp[id==='bme'?'bMe':'bOpp']=+t.value||0;saveOpp();renderOrder();return}
   if(id==='sally'){S.set.ally=t.value.replace(/\D/g,'');save.set();renderHead();return}
   const did=$('#dlg').dataset.id;
   if(did&&['dfav','dprio','dtgt','dnote'].includes(id)){
@@ -630,6 +799,11 @@ document.addEventListener('click',async e=>{
     case 'paste':{const v=$('#spaste').value.trim();if(!v)break;try{await ingest(JSON.parse(v),'import manuel');$('#dlg').close()}catch(err){toast('Import impossible : '+err.message,1)}break}
     case 'file':fileKind=b.dataset.kind;$('#fileIn').click();break;
     case 'export':exportBackup();break;
+    case 'order':openOrder(sqEl.dataset.sq);break;
+    case 'oppload':{const v=$('#oppcode');if(v)S.opp.code=v.value.replace(/\D/g,'');saveOpp();loadOpp();break}
+    case 'oppadd':{if(S.opp.units.length>=5){toast('5 adversaires maximum.',1);break}const u=S.oppR?.units.find(x=>x.id===b.dataset.id);if(u){S.opp.units.push({id:u.id,name:u.name,spd:Math.round(u.st[5]||0)});saveOpp();renderOrder()}break}
+    case 'opprm':S.opp.units.splice(+b.dataset.i,1);saveOpp();renderOrder();break;
+    case 'manadd':{const n=$('#mname').value.trim(),v=+$('#mspdv').value;if(!n||!v){toast('Indique un nom et une vitesse.',1);break}if(S.opp.units.length>=5){toast('5 adversaires maximum.',1);break}S.opp.units.push({id:'',name:n.slice(0,40),spd:Math.round(v)});saveOpp();renderOrder();break}
     case 'drvsync':$('#dlg').close();sync(true);break;
     case 'drvoff':{if(!confirm("Arrêter la synchronisation Google Drive sur cet appareil ? Le fichier reste dans ton Drive."))break;try{if(DRIVE.tok)google.accounts.oauth2.revoke(DRIVE.tok)}catch(e){}DRIVE.tok=null;DRIVE.on=false;LS.set('drive.on',false);try{sessionStorage.removeItem('holo.tok')}catch(e){}$('#dlg').close();driveBadge();break}
   }
