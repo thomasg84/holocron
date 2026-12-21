@@ -475,7 +475,7 @@ function restoreBackup(d){
 }
 
 /* ---------- Synchronisation Google Drive ---------- */
-const GCLIENT='';   // identifiant client OAuth Google (renseigné après création)
+const GCLIENT='356427605966-3kd6a6t47qcoth4hrid2mrt9t6kfjdvl.apps.googleusercontent.com';   // identifiant client OAuth (projet Google Cloud « Holocron »)
 const DFILE='holocron-data.json';
 const DRIVE={tok:null,exp:0,fileId:LS.get('drive.file',null),on:LS.get('drive.on',false),dirty:LS.get('drive.dirty',false),busy:false,err:''};
 try{const t=JSON.parse(sessionStorage.getItem('holo.tok')||'null');if(t&&t[1]>Date.now()){DRIVE.tok=t[0];DRIVE.exp=t[1]}}catch(e){}
