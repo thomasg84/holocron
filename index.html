@@ -333,11 +333,7 @@ dialog.wide{width:min(1100px,calc(100vw - 12px))}
 <script>
 {
 /* ---------- Données de référence (catégories, rôles, portraits) extraites de swgoh.gg ---------- */
-const CATS=["501st","Bad Batch","Bounty Hunter","Clone Trooper","Constable","Droid","Droid Destruction Raid","Empire","Ewok","First Order","Fleet Commander","Galactic Legend","Galactic Republic","Geonosian","Gungan","Hutt Cartel","ISB","Imperial Remnant","Imperial Trooper","Inquisitorius","Jawa","Jedi","Jedi Vanguard","Leader","Mandalorian","Mercenary","New Republic","Nightsister","Old Republic","Phoenix","Pirate","Rebel","Rebel Fighter","Resistance","Rogue One","Scoundrel","Separatist","Sith","Sith Empire","Smuggler","Spectre","Tusken","Unaligned Force User","Wookiee"];
-const ROLES=["Support","Tank","Attaquant","Soigneur"];
-const RAW="4LOM,charui_4lom,0,D,23.2.5.35.6;50RT,charui_50rt,0,L,23.5.28;AAYLASECURA,charui_aaylasecura,0,L,23.12.21.22;ADELPHIRANGER,charui_adelphiranger,1,L,26.31.6;ADMINISTRATORLANDO,charui_landobespin,2,L,23.31.32.35;ADMIRALACKBAR,charui_ackbaradmiral,0,L,23.31.10;ADMIRALPIETT,charui_piett,0,D,23.7.18.10;ADMIRALRADDUS,charui_admiralraddus,0,L,23.31.34.10;AHSOKATANO,charui_ahsoka,2,L,23.0.12.21;AMILYNHOLDO,charui_holdo,1,L,33.10;ANAKINKNIGHT,charui_anakinknight,2,L,23.12.21;APPO,charui_appo,2,D,3.7;ARCTROOPER501ST,charui_trooperclone_arc,2,L,0.3.12;ARMORER,charui_armorer,0,L,23.24;ASAJJDARKDISCIPLE,charui_asajjdarkdisciple,2,D,23.2.27.42.6;ASAJVENTRESS,charui_ventress,0,D,23.27.36.42;AURRA_SING,charui_aurrasing,2,D,23.2.25.35;B1BATTLEDROIDV2,charui_b1,2,D,5.36;B1MERCDROID,charui_b1mercdroid,1,D,25.15.5.6;B2SUPERBATTLEDROID,charui_b2,1,D,5.36;BADBATCHECHO,charui_bb_echo,0,L,1.3.12;BADBATCHHUNTER,charui_bb_hunter,2,L,23.1.3.12;BADBATCHOMEGA,charui_badbatchomega,2,L,1.3;BADBATCHTECH,charui_bb_tech,0,L,1.3.12;BADBATCHWRECKER,charui_bb_wrecker,1,L,1.3.12;BAILORGANA,charui_bailorgana,1,L,31;BARRISSOFFEE,charui_barriss_light,3,L,23.12.21.22;BASTILASHAN,charui_bastilashan,0,L,23.21.28;BASTILASHANDARK,charui_bastilashan_dark,0,D,37.38;BATCHERS3,charui_batcher,2,L,1;BAYLANSKOLL,charui_baylanskoll,1,D,23.25.42;BAZEMALBUS,charui_bazemalbus,1,L,31.32.34;BB8,charui_bb8,0,L,5.33;BENSOLO,charui_bensolo,2,L,42;BIBFORTUNA,charui_bibfortuna,0,D,15;BIGGSDARKLIGHTER,charui_rebelpilot_biggs,0,L,31.32;BISHOP,charui_colonelward,0,L,26.6;BISTAN,charui_bistan,2,L,31.32.34;BOBAFETT,charui_bobafett,2,D,23.2.15.35;BOBAFETTSCION,charui_bobafettold,2,D,23.2.25.35;BODHIROOK,charui_bodhi,0,L,31.32.34;BOKATAN,charui_bokatan,2,L,23.24.35;BOOMADIER,charui_gunganboomadier,2,L,14;BOSSK,charui_bossk,1,D,23.2.35;BOSSNASS,charui_bossnass,0,L,23.14;BOUSHH,charui_boushh,2,L,23.2.15.35;BRUTUS,charui_brutus,2,D,30.35;BT1,charui_bt1,2,D,5.35;C3POCHEWBACCA,charui_chewbacca_c3po,2,L,5.31.43;C3POLEGENDARY,charui_c3p0,0,L,5.12.26.31.33;CADBANE,charui_cadbane,0,D,23.2.15.25.35;CALKESTIS,charui_calkestis,0,L,42;CANDEROUSORDO,charui_canderous,2,D,24.25.28.35;CAPTAINDROGAN,charui_captaindrogan,2,L,26.31.32;CAPTAINENOCH,charui_captainenoch,0,D,23.17;CAPTAINREX,charui_captainrex,0,L,3.29.31.32;CAPTAINSILVO,charui_captainsilvo,0,D,23.30.35.42;CAPTAINTARPALS,charui_captaintarpals,2,L,14;CARADUNE,charui_caradune,1,L,4.25.26.31.32.35;CARSONTEVA,charui_carsonteva,2,L,23.4.26.31.6;CARTHONASI,charui_carth,2,L,23.28;CASSIANANDOR,charui_cassian,0,L,31.32.34;CASSIANUNDERCOVER,charui_cassianundercover,0,L,23.31.32.6;CC2224,charui_trooperclone_cody,2,L,23.3.12;CEREJUNDA,charui_cerejunda,0,L,23.35.42;CHEWBACCALEGENDARY,charui_chewbacca_ot,2,L,31.35.39.43;CHIEFCHIRPA,charui_ewok_chirpa,0,L,23.8;CHIEFNEBIT,charui_jawa_nebit,1,L,23.20;CHIRRUTIMWE,charui_chirrut,2,L,31.32.34;CHOPPERS3,charui_chopper,0,L,5.26.29.31.40;CINTA,charui_cinta,2,L,31.32.6;CLONESERGEANTPHASEI,charui_trooperclonegreen,2,L,3.12;CLONEWARSCHEWBACCA,charui_chewbacca,1,L,23.12.35.43;COBBVANTH,charui_cobbvanth,2,L,23.4;COLONELSTARCK,charui_colonel_stark,0,D,7.18;COMMANDERAHSOKA,charui_commanderahsokatano,2,L,12.35.42;COMMANDERLUKESKYWALKER,charui_lukebespin,2,L,23.31.42;CORUSCANTUNDERWORLDPOLICE,charui_coruscantpolice,0,L,4.12;COUNTDOOKU,charui_dooku,2,D,23.36.37;CROSSHAIRS3,charui_crosshair_scarred,2,L,1;CT210408,charui_trooperclone_echo,0,L,0.3.12;CT5555,charui_trooperclone_fives,1,L,23.0.3.12;CT7567,charui_trooperclone_rex,0,L,23.0.3.12;DAKA,charui_daka,3,D,23.27;DARKREY,charui_darkrey,2,D,9.37;DARKTROOPER,charui_darktrooper,2,D,5.7.17.18;DARTHBANE,charui_darthbane,2,D,23.37;DARTHJARJAR,charui_darthjarjar,0,D,23.14.37.6;DARTHMALAK,charui_darthmalak,1,D,37.38;DARTHMALGUS,charui_darthmalgus,1,D,23.37.38;DARTHNIHILUS,charui_nihilus,0,D,23.37;DARTHREVAN,charui_sithrevan,2,D,23.37.38.10;DARTHSIDIOUS,charui_sidious,2,D,23.37;DARTHSION,charui_sion,1,D,37;DARTHTALON,charui_darthtalon,2,D,37;DARTHTRAYA,charui_traya,0,D,23.37;DASHRENDAR,charui_dashrendar,0,L,23.25.35.39;DATHCHA,charui_jawa_dathcha,0,L,23.20;DEATHTROOPER,charui_trooperdeath,2,D,7.17.18;DEATHTROOPERPERIDEA,charui_deathtrooperperidea,2,D,17.27;DEDRAMEERO,charui_dedrameero,0,D,7.16.6;DENGAR,charui_dengar,2,D,23.2.25.35;DEPABILLABA,charui_depabillaba,2,L,12.21.22;DIRECTORKRENNIC,charui_krennic,0,D,23.7.16;DISGUISEDCLONETROOPER,charui_disguisedclonetrooper,0,D,3.7;DOCTORAPHRA,charui_doctoraphra,0,D,23.25.35;DROIDEKA,charui_droideka,2,D,5.36;EDRIOTWOTUBES,charui_edriotwotubes,2,L,25.31.32;EETHKOTH,charui_eethkoth,0,L,23.12.21.22;EIGHTHBROTHER,charui_eighthbrother,2,D,23.7.19.42;EMBO,charui_embo,2,D,23.2.15.25.35;EMBOANDKEIBU,charui_emboandkeibu,2,D,23.2.15.25.35;EMPERORPALPATINE,charui_palpatineemperor,0,D,23.7.37;ENFYSNEST,charui_enfys,2,L,30.35.39;EPIXFINN,charui_finn,2,L,33;EPIXPOE,charui_poe_tros,2,L,33;EWOKELDER,charui_ewok_chief,3,L,8;EWOKSCOUT,charui_ewok_scout,2,L,8;EZRABRIDGERS3,charui_ezra_s3,2,L,21.29.31;EZRAEXILE,charui_ezraexile,0,L,21.40;FENNECSHAND,charui_fennec,2,D,23.2.25.35;FIFTHBROTHER,charui_fifthbrother,0,D,23.7.19.42;FINN,charui_finnjakku,1,L,23.33;FIRSTORDEREXECUTIONER,charui_firstorder_executioner,2,D,9;FIRSTORDEROFFICERMALE,charui_firstorderofficer,0,D,9;FIRSTORDERSPECIALFORCESPILOT,charui_firstorder_pilot,2,D,9;FIRSTORDERTIEPILOT,charui_firstordertiepilot,2,D,9;FIRSTORDERTROOPER,charui_firstordertrooper,1,D,9;FOSITHTROOPER,charui_firstorder_sithtrooper,2,D,9.37;FULCRUMAHSOKA,charui_ahsokaadult,2,L,31.40.42;GAMORREANGUARD,charui_gamorreanguard,1,D,15.35;GARSAXON,charui_gar_saxon,1,D,23.7.24;GENERALDRAVEN,charui_generaldraven,0,L,31.32;GENERALHUX,charui_generalhux,0,D,23.9.10;GENERALKENOBI,charui_obiwangeneral,1,L,23.12.21.10;GENERALMERRICK,charui_generalmerrick,2,L,31.32;GENERALSKYWALKER,charui_generalanakin,2,L,23.0.12.21;GENERALSYNDULLA,charui_generalsyndulla,0,L,23.26.40;GEONOSIANBROODALPHA,charui_geonosian_broodalpha,0,D,23.13.36;GEONOSIANSOLDIER,charui_geonosian_soldier,2,D,13.36;GEONOSIANSPY,charui_geonosian_spy,2,D,13.36;GLAHSOKATANO,charui_ahsokatanogray,1,L,23.11.40.42;GLHONDO,charui_glhondo,0,D,11.23.30.35.39;GLLEIA,charui_leiaendor,1,L,11.23.31;GLMANDOGROGU,charui_glmandogrogu,2,L,11.23.2.24.26.35.42.6;GLREY,charui_rey_tros,2,L,23.33.11.42;GOPHERANTS,charui_groguanz,3,L,24.26.42.6;GRANDADMIRALTHRAWN,charui_thrawn,0,D,23.7.10;GRANDINQUISITOR,charui_grandinquisitor,2,D,23.7.19.42;GRANDMASTERLUKE,charui_luke_jml,1,L,11.23.21;GRANDMASTERYODA,charui_yodagrandmaster,0,L,23.12.21;GRANDMOFFTARKIN,charui_tarkinadmiral,0,D,23.7.10;GREATMOTHERS,charui_greatmothers,0,D,23.27;GREEDO,charui_greedo,2,D,23.2.15.35;GREEFKARGA,charui_greefkarga,0,L,23.2.35;GRIEVOUS,charui_grievous,2,D,23.5.36.10;GUNGANPHALANX,charui_gunganphalanx,1,L,14;HANSOLO,charui_han,2,L,25.31.35.39;HERASYNDULLAS3,charui_hera_s3,0,L,23.29.31;HERMITYODA,charui_yodahermit,0,L,21;HK47,charui_hk47,2,D,23.5.38;HONDO,charui_hondoohnaka,0,N,25.30.35.39;HOTHHAN,charui_hoth_han,0,L,31.35;HOTHLEIA,charui_leiahoth,2,L,23.31;HOTHREBELSCOUT,charui_rebelhothscout,2,L,31.32;HOTHREBELSOLDIER,charui_rebelhoth,0,L,31.32;HUMANTHUG,charui_mob_enforcer,0,D,15.35;HUNTERS3,charui_hunters3,0,L,1.25;HUYANG,charui_huyang,2,L,5.40;IDENVERSIOEMPIRE,charui_idenversioempire,2,D,23.7.18;IG11,charui_ig11_nurse,3,L,5.35;IG12,charui_ig12,3,L,24;IG86SENTINELDROID,charui_ig86,2,D,5;IG88,charui_ig88,2,D,23.2.5.35;IG90,charui_ig-90,0,D,23.2.5.35.6;IMAGUNDI,charui_imagundi,0,L,23.12.21.22;IMPERIALPROBEDROID,charui_probedroid,0,D,5.7.16;IMPERIALSUPERCOMMANDO,charui_imperial_super_commando,2,D,7.24;INQUISITORBARRISS,charui_inquisitorbarriss,3,D,23.7.19.42.6;ITHANO,charui_ithano,2,D,23.30.35;JABBATHEHUTT,charui_jabbathehutt,0,D,23.11.2.15.39;JANGOFETT,charui_jangofett,2,D,23.2.24.25.35.36;JARJARBINKS,charui_jarjarbinks,0,L,14;JAWA,charui_jawa_jawa,2,L,20;JAWAENGINEER,charui_jawa_engineer,3,L,20;JAWASCAVENGER,charui_jawa_scavenger,0,L,20;JAXXON,charui_jaxxon,2,L,25.35.39.6;JEDIKNIGHTCAL,charui_jediknightcal,2,L,23.21.25;JEDIKNIGHTCONSULAR,charui_jedi_consular_03,3,L,12.21.22;JEDIKNIGHTGUARDIAN,charui_jedi_guardian_01,1,L,12.21.22;JEDIKNIGHTLUKE,charui_luke_jediknight,2,L,23.21;JEDIKNIGHTREVAN,charui_jedirevan,2,L,23.21.28;JEDIMASTERKENOBI,charui_globiwan,2,L,23.11.12.21;JEDIMASTERMACEWINDU,charui_jedimastermacewindu,2,L,23.12.21.22;JOCASTANU,charui_jocastanu_blaster,2,L,12.21.22;JOLEEBINDO,charui_joleebindo,3,L,21.28;JUHANI,charui_juhani,1,L,21.28;JYNERSO,charui_jyn,2,L,23.31.32.34;JYNERSOUNDERCOVER,charui_jynersoundercover,2,L,31.32.34;K2SO,charui_k2so,1,L,5.31.32.34;KANANJARRUSS3,charui_kanan_s3,1,L,21.29.31;KELLERANBEQ,charui_kelleranbeq,2,L,23.12.21.22;KIADIMUNDI,charui_kiadimundi,2,L,12.21;KITFISTO,charui_kitfisto,2,L,23.12.21.22;KIX,charui_kix,3,L,3.30.35;KLEYA,charui_kleya,2,L,31.32.6;KRRSANTAN,charui_krrsantan,1,D,23.2.15.25.35.43;KUIIL,charui_kuiil,0,L,35;KXSECURITYDROID,charui_kxsecuritydroid,1,D,5.7.16.6;KYLEKATARN,charui_kylekatarn,2,L,21.25.26.31.32;KYLOREN,charui_kyloren,2,D,9.42;KYLORENUNMASKED,charui_kylo_unmasked,1,D,23.9.42;L3_37,charui_l337,1,L,5.25.35.39;LEIAJEDITRAINING,charui_leiajeditraining,2,L,21;LOBOT,charui_lobot,0,L,23.4.31;LOGRAY,charui_ewok_logray,0,L,8;LORDVADER,charui_lordvader,2,D,23.11.7.37;LUKESKYWALKER,charui_luke_ep4,2,L,23.31;LUKESTARKILLER,charui_lukestarkiller,0,L,31.42.6;LUMINARAUNDULI,charui_luminara,3,L,23.12.21.22;LUTHENRAEL,charui_luthenrael,0,L,31.32;MACEWINDU,charui_macewindu,1,L,23.12.21.10;MAGMATROOPER,charui_trooperstorm_magma,2,D,7.18;MAGNAGUARD,charui_magnaguard,1,D,5.36;MAJORPARTAGAZ,charui_majorpartagaz,0,D,23.7.16.6;MANDALORBOKATAN,charui_mandalorbokatan,2,L,23.24;MARAJADE,charui_marajade,2,D,7.42;MARAJADESKYWALKER,charui_marajadeskywalker,2,L,21.26.6;MARROK,charui_marrok,0,D,19.25.42;MASTERQUIGON,charui_masterquigon,0,L,12.21;MAUL,charui_maul,2,D,23.37;MAULHATEFUELED,charui_maulhatefueled,2,D,42.6;MAULS7,charui_maul_cyborg,2,D,23.24.42;MAZKANATA,charui_mazkanata,0,L,23.30.35.39.42;MERRIN,charui_merrin,0,D,27;MISSIONVAO,charui_mission,2,L,25.28.35;MOFFGIDEONS1,charui_moffgideon,0,D,23.7.17.18;MOFFGIDEONS3,charui_moffgideons3,1,D,23.7.17;MONMOTHMA,charui_monmothma,0,L,23.26.31;MORGANELSBETH,charui_morganelsbeth,1,D,27;MOROFF,charui_moroff,2,L,25.31.32;MOTHERTALZIN,charui_nightsisters_talzin,0,D,23.27;NIGHTSISTERACOLYTE,charui_nightsister_acolyte,2,D,27;NIGHTSISTERINITIATE,charui_nightsister_initiate,2,D,27;NIGHTSISTERSPIRIT,charui_nightsisters_wraith,2,D,27;NIGHTSISTERZOMBIE,charui_nightsisters_zombie,1,D,27;NIGHTTROOPER,charui_nighttrooper_a,2,D,17.27;NINTHSISTER,charui_ninthsister,1,D,23.7.19.42;NUTEGUNRAY,charui_nutegunray,0,D,23.35.36;OLDBENKENOBI,charui_obiwanep4,1,L,23.21.31;OMEGAS3,charui_omegas3,0,L,23.1;OPERATIVE,charui_operative,0,D,3.7;PADAWANOBIWAN,charui_padawanobiwan,2,L,12.21;PADAWANSABINE,charui_padawansabine,2,L,24.40.42;PADMEAMIDALA,charui_padme_geonosis,0,L,23.12;PAO,charui_pao,2,L,31.32.34;PAPLOO,charui_ewok_paploo,1,L,8;PAZVIZSLA,charui_pazvizsla,1,L,24;PHASMA,charui_phasma,0,D,23.9;PLOKOON,charui_plokoon,1,L,23.12.21.22;POE,charui_poe,1,L,23.33;POGGLETHELESSER,charui_geonosian_poggle,0,D,23.13.36;PRINCESSKNEESAA,charui_princesskneesaa,2,L,8;PRINCESSLEIA,charui_leia_princess,2,L,23.31;QIRA,charui_qira,0,L,23.25.35.39;QUEENAMIDALA,charui_queenamidala,0,L,23.12;QUIGGOLD,charui_quiggold,1,D,30.35;QUIGONJINN,charui_quigon,0,L,23.12.21.22;R2D2_LEGENDARY,charui_astromech_r2d2,0,L,5.12.31.33;R5D4,charui_r5d4,0,L,5.26.31.32.6;RACCOON,charui_rotta,2,L,23.15.6;RANGERZEB,charui_rangerzeb,1,L,26.6;RANGETROOPER,charui_trooperranger,0,D,7.18;REMNANTSNOWCOMMANDER,charui_remnantsnowcommander,1,D,23.7.17.18.6;RESISTANCEPILOT,charui_resistancepilot,2,L,33;RESISTANCETROOPER,charui_resistancetrooper,2,L,33;REY,charui_reyjakku,2,L,33.42;REYJEDITRAINING,charui_rey_tlj,1,L,23.33.42;ROSETICO,charui_rose,2,L,33;ROYALGUARD,charui_royalguard,1,D,7;SABINEWRENS3,charui_sabine_s3,2,L,24.29.31;SANASTARROS,charui_sanastarros,2,L,23.25.30.35.39;SATELESHAN,charui_sateleshan,1,L,23.21.28;SAVAGEOPRESS,charui_savageopress,2,D,23.37;SAWGERRERA,charui_sawgerrera,0,L,23.31.32;SCARIFREBEL,charui_rebel_scarif,1,L,31.32.34;SCORCH,charui_scorch,1,D,3.7;SCOUTTROOPER_V3,charui_trooperscout,0,D,7.17.18;SECONDSISTER,charui_secondsister,2,D,23.7.19.42;SERGEANTMELSHI,charui_sergeantmelshi,2,L,31.32.34;SEVENTHSISTER,charui_seventhsister,3,D,23.7.19.42;SHAAKTI,charui_shaakti,0,L,23.12.21.22;SHINHATI,charui_shinhati,2,D,25.42;SHORETROOPER,charui_troopershore,1,D,7.18;SITHASSASSIN,charui_sithassassin,2,D,37.38;SITHMARAUDER,charui_sithmarauder,2,D,37.38;SITHPALPATINE,charui_espalpatine_pre,2,D,23.11.37;SITHTROOPER,charui_sithtrooper,1,D,37.38;SM33,charui_sm33,2,D,5.30.35;SMUGGLERCHEWBACCA,charui_tfa_chewbacca,2,L,33.35.43.39;SMUGGLERHAN,charui_tfa_han,2,L,25.33.35.39;SNOWTROOPER,charui_troopersnow,2,D,7.18.17;STAP,charui_stap,2,D,5.36;STARKILLER,charui_starkiller,2,D,42;STORMTROOPER,charui_trooperstorm,1,D,7.17.18;STORMTROOPERCONCEPT,charui_stormtrooperconcept,1,D,7.18.6;STORMTROOPERHAN,charui_trooperstorm_han,1,L,23.31.35;STORMTROOPERLUKE,charui_stormtrooperluke,0,L,23.31.6;STRANGER,charui_stranger,2,D,23.37;SUNFAC,charui_geonosian_sunfac,1,D,13.36;SUPREMELEADERKYLOREN,charui_kyloren_tros,2,D,23.9.11.42;T3_M4,charui_t3m4,0,L,5.28;TALIA,charui_nightsister_talia,3,D,23.27;TARFFUL,charui_tarfful,0,L,23.43;TARONMALICOS,charui_taronmalicos,2,D,42;TEEBO,charui_ewok_teebo,1,L,23.8;THEMANDALORIAN,charui_mandalorian,2,L,23.2.24.35;THEMANDALORIANBESKARARMOR,charui_mandobeskar,2,L,23.24.25.35;THERONIN,charui_theronin,2,D,37.6;THIRDSISTER,charui_thirdsister,1,D,23.7.19.42;TIEFIGHTERPILOT,charui_tiepilot,2,D,7.17;TRENCH,charui_admiraltrench,0,D,23.36;TRIPLEZERO,charui_triplezero,0,D,5.35;TUSKENCHIEFTAIN,charui_tuskenchieftain,0,D,23.41;TUSKENHUNTRESS,charui_tuskenhuntress,2,D,41;TUSKENRAIDER,charui_tuskenraider,2,D,41;TUSKENSHAMAN,charui_tuskenshaman,3,D,41;UGNAUGHT,charui_ugnaught,0,L,;UNDERCOVERLANDO,charui_undercoverlando,2,L,15.35.39;URORRURRR,charui_urorrurrr,0,D,23.41;VADER,charui_vader,2,D,23.7.37;VADERDUELSEND,charui_vaderduelsend,2,D,7.37.6;VANE,charui_vane,1,D,30.35;VANGUARDTEMPLEGUARD,charui_vanguardtempleguard,1,L,12.21.22;VEERS,charui_veers,0,D,23.7.18;VEL,charui_vel,0,L,31.32.6;VISASMARR,charui_visas,3,L,42;WAMPA,charui_wampa,2,D,;WATTAMBOR,charui_wattambor,0,D,36;WEDGEANTILLES,charui_rebelpilot_wedge,2,L,23.31.32;WICKET,charui_ewok_wicket,2,L,8;WRECKERS3,charui_wreckers3,1,L,1.25;YODACHEWBACCA,charui_yodachewbacca,0,L,12.21.43.6;YODADSV,charui_yodadsv,3,D,37.6;YOUNGCHEWBACCA,charui_chewbacca_vandor,1,L,25.35.39.43;YOUNGHAN,charui_han_young,2,L,25.35.39;YOUNGLANDO,charui_younglando,2,L,25.35.39;ZAALBAR,charui_zaalbar,1,L,25.28.35.43;ZAMWESELL,charui_zamwesell,2,D,23.2.25.35;ZEBS3,charui_zeb_s3,1,L,31.29;ZORIIBLISS_V2,charui_zoriibliss,0,L,33.35.39;ZUCKUSS,charui_zuckuss,1,D,23.2.35.42.6";
-const META={};
-for(const r of RAW.split(';')){const [id,img,role,al,c]=r.split(',');META[id]={img,role:ROLES[+role],al,cats:c?c.split('.').map(i=>CATS[+i]):[]}}
+const META={}; // rempli par le catalogue du jeu (data/units.json), mis en cache dans le navigateur
 const GENERIC=new Set(["Leader","Galactic Legend","Fleet Commander","Droid Destruction Raid"]);
 const IMG=id=>'https://game-assets.swgoh.gg/textures/tex.'+(META[id]?.img||'charui_'+id.toLowerCase())+'.png';
 const API=code=>`https://swgoh.gg/api/player/${code}/`;
@@ -366,6 +362,9 @@ const S={
 };
 const save={favs:()=>LS.set('favs',S.favs),sq:()=>LS.set('squads',S.sq),set:()=>LS.set('settings',S.set)};
 migrateSquads();
+S.del=LS.get('del',{favs:{},sq:{},tab:{}});
+S.copy=LS.get('copydone',{});
+let SNAP=LS.get('snap',null);
 
 /* ---------- Utilitaires ---------- */
 const $=s=>document.querySelector(s);
@@ -785,22 +784,26 @@ addEventListener('resize',()=>{if(S.view==='hist'&&S.roster){clearTimeout(lineCh
 
 /* ---------- Catalogue en ligne (data/units.json, mis à jour chaque nuit) ---------- */
 let CATALOG=null;
+function applyCatalog(d){
+  CATALOG=d;
+  for(const u of d.chars)META[u.id]={img:u.img,role:u.role,al:u.al||'N',cats:u.cats||[],cap:!!u.cap,ship:false,name:u.name};
+  for(const u of d.ships)META[u.id]={img:u.img,role:u.role,al:u.al||'N',cats:u.cats||[],cap:!!u.cap,ship:true,name:u.name};
+}
 async function loadCatalog(){
   try{
     const r=await fetch('data/units.json',{cache:'no-cache'});if(!r.ok)return;
-    const d=await r.json();CATALOG=d;
-    for(const u of [...d.chars,...d.ships])META[u.id]={...(META[u.id]||{}),img:u.img||META[u.id]?.img,role:u.role||META[u.id]?.role,al:u.al||META[u.id]?.al||'N',cats:u.cats?.length?u.cats:(META[u.id]?.cats||[]),cap:!!u.cap,ship:d.ships.includes(u),name:u.name};
-    if(S.roster)render();
-  }catch(e){/* hors ligne ou fichier local : on garde le catalogue intégré */}
+    const d=await r.json();
+    if(d.updated!==CATALOG?.updated){applyCatalog(d);idbSet('catalog',d);if(S.roster)render()}
+  }catch(e){/* hors ligne : on garde le catalogue en cache */}
 }
 function allCats(list){const s=new Set();for(const u of list)for(const c of META[u.id]?.cats||[])if(!GENERIC.has(c))s.add(c);return[...s].sort((a,b)=>a.localeCompare(b,'fr'))}
 
 /* ---------- Datacrons ---------- */
-const STATN={1:'Santé',5:'Vitesse',6:'Dégâts physiques',7:'Dégâts spéciaux',8:'Armure',9:'Résistance',14:'Chances crit. phys.',15:'Chances crit. spé.',16:'Dégâts critiques',17:'Pouvoir',18:'Ténacité',28:'Protection',39:'Évitement crit. phys.',40:'Évitement crit. spé.',41:'Attaque',42:'Défense',48:'Attaque',49:'Défense',52:'Précision',53:'Chances crit.',54:'Évitement crit.',55:'Santé',56:'Protection',61:'Pénétration armure'};
-const PCT=new Set([8,9,14,15,16,17,18,39,40,48,49,52,53,54,55,56]);
+const STATN={1:'Santé',5:'Vitesse',6:'Dégâts physiques',7:'Dégâts spéciaux',8:'Armure',9:'Résistance',14:'Chances crit. phys.',15:'Chances crit. spé.',16:'Dégâts critiques',17:'Pouvoir',18:'Ténacité',28:'Protection',39:'Évitement crit. phys.',40:'Évitement crit. spé.',41:'Attaque',42:'Défense',48:'Attaque',49:'Défense',52:'Précision',53:'Chances crit.',54:'Évitement crit.',55:'Santé',56:'Protection',25:'Pénétration armure',26:'Pénétration résistance',27:'Vol de santé',61:'Maîtrise'};
+const PCT=new Set([8,9,14,15,16,17,18,25,26,27,39,40,48,49,52,53,54,55,56]);
 const cleanTxt=s=>String(s??'').replace(/\[[^\]]*\]/g,'').replace(/<[^>]*>/g,'').replace(/\\n/g,'\n').trim();
 const TEX=t=>t?'https://game-assets.swgoh.gg/textures/tex.'+t+'.png':'';
-const statTxt=(t,v)=>(STATN[t]||'Stat '+t)+' +'+(PCT.has(+t)?(Math.round(v/1e4)/100).toLocaleString('fr-FR')+' %':(Math.round(v/1e6)/100).toLocaleString('fr-FR'));
+const statTxt=(t,v)=>(STATN[t]||DCDATA?.statNames?.[t]||'Stat '+t)+' +'+(PCT.has(+t)?(Math.round(v/1e4)/100).toLocaleString('fr-FR')+' %':(Math.round(v/1e6)/100).toLocaleString('fr-FR'));
 let DCDATA=null;
 async function loadDcData(){
   const code=(S.set.ally||'').replace(/\D/g,'');if(!code)return;
@@ -899,10 +902,66 @@ function goalToFavs(gid){
 }
 
 
+/* ---------- Fusion élément par élément ----------
+   Chaque favori, onglet et escouade porte sa date de modification (u). Les suppressions sont
+   mémorisées (S.del) pour ne pas ressusciter un élément effacé ailleurs. Les coches de la vue à
+   recopier valent +date (cochée) ou -date (décochée). À la synchro, on garde pour chaque élément
+   la version la plus récente. */
+const setKeys=()=>({ally:S.set.ally,modSpd:S.set.modSpd,modSec:S.set.modSec,modScope:S.set.modScope});
+const jf=f=>JSON.stringify([f.p,f.t,f.n||'']);
+const jsq=s=>JSON.stringify([s.name,s.note||'',s.units,s.dc||'']);
+const jtab=t=>JSON.stringify([t.name,t.size,t.kind||'',t.squads.map(s=>s.id)]);
+function snapOf(){const o={favs:{},sq:{},tab:{},set:JSON.stringify(setKeys())};for(const [id,f] of Object.entries(S.favs))o.favs[id]=jf(f);for(const t of S.sq.tabs){o.tab[t.id]=jtab(t);for(const s of t.squads)o.sq[s.id]=jsq(s)}return o}
+function stamp(){
+  const now=Date.now(),cur=snapOf();let ch=false;
+  if(!SNAP){SNAP=cur;LS.set('snap',SNAP);return false}
+  for(const [id,j] of Object.entries(cur.favs))if(SNAP.favs[id]!==j){S.favs[id].u=now;delete S.del.favs[id];ch=true}
+  for(const id in SNAP.favs)if(!(id in cur.favs)){S.del.favs[id]=now;ch=true}
+  for(const t of S.sq.tabs){if(SNAP.tab[t.id]!==cur.tab[t.id]){t.u=now;delete S.del.tab[t.id];ch=true}for(const s of t.squads)if(SNAP.sq[s.id]!==cur.sq[s.id]){s.u=now;delete S.del.sq[s.id];ch=true}}
+  for(const id in SNAP.tab)if(!(id in cur.tab)){S.del.tab[id]=now;ch=true}
+  for(const id in SNAP.sq)if(!(id in cur.sq)){S.del.sq[id]=now;ch=true}
+  if(SNAP.set!==cur.set){S.set.u=now;ch=true}
+  SNAP=cur;LS.set('snap',SNAP);LS.set('del',S.del);LS.set('favs',S.favs);LS.set('squads',S.sq);LS.set('settings',S.set);
+  return ch;
+}
+const newer=(a,b)=>!a?b:!b?a:((b.u||0)>=(a.u||0)?b:a); // égalité : la version distante l'emporte
+const dead=(del,id,u)=>!!del[id]&&del[id]>=(u||0);
+function mergeData(r){
+  const del={favs:{},sq:{},tab:{}},old=Date.now()-120*864e5;
+  for(const k of ['favs','sq','tab'])for(const src of [S.del,r.del||{}])for(const [id,t] of Object.entries(src[k]||{}))if(t>old)del[k][id]=Math.max(del[k][id]||0,t);
+  const favs={};
+  for(const id of new Set([...Object.keys(S.favs),...Object.keys(r.favs||{})])){const f=newer(S.favs[id],r.favs?.[id]);if(!dead(del.favs,id,f.u))favs[id]={...f}}
+  const lt=S.sq.tabs,rt=r.squads?.tabs||[],tabs=[];
+  for(const id of [...new Set([...lt.map(t=>t.id),...rt.map(t=>t.id)])]){
+    const a=lt.find(t=>t.id===id),b=rt.find(t=>t.id===id),m=newer(a,b);
+    if(!m.fixed&&dead(del.tab,id,m.u))continue;
+    const all={};for(const s of [...(a?.squads||[]),...(b?.squads||[])])all[s.id]=newer(all[s.id],s);
+    const keep=Object.values(all).filter(s=>!dead(del.sq,s.id,s.u)),order=m.squads.map(s=>s.id);
+    tabs.push({...m,squads:[...order.map(i=>keep.find(s=>s.id===i)).filter(Boolean),...keep.filter(s=>!order.includes(s.id)).sort((x,y)=>(x.u||0)-(y.u||0))].map(s=>({...s,units:[...s.units]}))});
+  }
+  const set=(r.settings?.u||0)>(S.set.u||0)?{...S.set,...Object.fromEntries(Object.entries(r.settings).filter(([,v])=>v!=null))}:S.set;
+  const copy={};
+  for(const src of [S.copy,r.copy||{}])for(const [tid,m] of Object.entries(src||{}))for(const [sid,v] of Object.entries(m||{})){copy[tid]??={};const c=copy[tid][sid];if(c==null||Math.abs(v)>Math.abs(c))copy[tid][sid]=v}
+  return{favs,squads:{active:S.sq.active,tabs},set,del,copy};
+}
+function coreOf(o){
+  const tabs=(o.tabs||[]).map(t=>[t.id,t.name,t.size,t.kind||'',t.u||0,t.squads.map(s=>[s.id,s.name,s.note||'',s.units,s.dc||'',s.u||0])]);
+  const favs=Object.keys(o.favs||{}).sort().map(k=>[k,jf(o.favs[k]),o.favs[k].u||0]);
+  const sk=o.set||{},set=[sk.ally,sk.modSpd,sk.modSec,sk.modScope,sk.u||0];
+  const srt=x=>Object.keys(x||{}).sort().map(k=>[k,typeof x[k]==='object'?srt(x[k]):x[k]]);
+  return JSON.stringify([favs,tabs,set,srt(o.del),srt(o.copy)]);
+}
+const coreLocal=()=>coreOf({favs:S.favs,tabs:S.sq.tabs,set:S.set,del:S.del,copy:S.copy});
+function applyMerged(m){
+  S.favs=m.favs;S.sq=m.squads;migrateSquads();S.set=m.set;S.del=m.del;S.copy=m.copy;
+  LS.set('favs',S.favs);LS.set('squads',S.sq);LS.set('settings',S.set);LS.set('del',S.del);LS.set('copydone',S.copy);
+  SNAP=snapOf();LS.set('snap',SNAP);
+}
+
 /* ---------- Vue à recopier dans le jeu ---------- */
 let wake=null;
 function openCopy(){
-  const T=curTab(),done=LS.get('copydone',{})[T.id]||{};
+  const T=curTab(),m=S.copy[T.id]||{},done=Object.fromEntries(Object.entries(m).filter(([,v])=>v>0));
   const nb=T.squads.filter(s=>done[s.id]).length;
   $('#dlg').classList.add('wide');delete $('#dlg').dataset.id;
   $('#dlg').innerHTML=`<div class="dh"><div><h2>${esc(T.name)} · à recopier</h2><div class="mute" id="cpcount">${nb} escouade${nb>1?'s':''} recopiée${nb>1?'s':''} sur ${T.squads.length} · l'écran reste allumé</div></div><button class="btn sm x" data-act="close">Fermer</button></div>
@@ -915,10 +974,10 @@ function openCopy(){
   try{navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
 }
 function setCopyDone(sqId,on){
-  const T=curTab(),all=LS.get('copydone',{}),d=all[T.id]||{};
-  if(on)d[sqId]=1;else delete d[sqId];all[T.id]=d;LS.set('copydone',all);
+  const T=curTab(),d=S.copy[T.id]??={};
+  d[sqId]=on?Date.now():-Date.now();LS.set('copydone',S.copy);copyChanged();
   document.querySelector(`.cps[data-sq="${CSS.escape(sqId)}"]`)?.classList.toggle('done',!!on);
-  const nb=T.squads.filter(s=>d[s.id]).length,c=$('#cpcount');if(c)c.textContent=`${nb} escouade${nb>1?'s':''} recopiée${nb>1?'s':''} sur ${T.squads.length} · l'écran reste allumé`;
+  const nb=T.squads.filter(s=>d[s.id]>0).length,c=$('#cpcount');if(c)c.textContent=`${nb} escouade${nb>1?'s':''} recopiée${nb>1?'s':''} sur ${T.squads.length} · l'écran reste allumé`;
 }
 
 /* ---------- Synchronisation Google Drive ---------- */
@@ -927,7 +986,9 @@ const DFILE='holocron-data.json';
 const DRIVE={tok:null,exp:0,fileId:LS.get('drive.file',null),on:LS.get('drive.on',false),dirty:LS.get('drive.dirty',false),busy:false,err:''};
 try{const t=JSON.parse(sessionStorage.getItem('holo.tok')||'null');if(t&&t[1]>Date.now()){DRIVE.tok=t[0];DRIVE.exp=t[1]}}catch(e){}
 S.meta=LS.get('meta',{upd:0,synced:0});
-function touch(){warnState();S.meta.upd=Date.now();LS.set('meta',S.meta);DRIVE.dirty=true;LS.set('drive.dirty',true);pushSoon();driveBadge()}
+function markDirty(){S.meta.upd=Date.now();LS.set('meta',S.meta);DRIVE.dirty=true;LS.set('drive.dirty',true);pushSoon()}
+function touch(){if(stamp())markDirty();driveBadge()}
+function copyChanged(){markDirty();driveBadge()}
 save.favs=()=>{LS.set('favs',S.favs);touch()};
 save.sq=()=>{LS.set('squads',S.sq);touch()};
 save.set=()=>{LS.set('settings',S.set);touch()};
@@ -957,7 +1018,7 @@ async function findFile(){
   const j=await(await gfetch(`/drive/v3/files?q=${q}&spaces=drive&orderBy=modifiedTime desc&fields=files(id)`)).json();
   DRIVE.fileId=j.files?.[0]?.id||null;LS.set('drive.file',DRIVE.fileId);return DRIVE.fileId;
 }
-const payload=()=>JSON.stringify({app:'holocron',v:1,upd:S.meta.upd,settings:{ally:S.set.ally,modSpd:S.set.modSpd,modSec:S.set.modSec,modScope:S.set.modScope},favs:S.favs,squads:S.sq,hist:S.hist});
+const payload=()=>JSON.stringify({app:'holocron',v:2,upd:Date.now(),settings:{...setKeys(),u:S.set.u||0},favs:S.favs,squads:{tabs:S.sq.tabs},del:S.del,copy:S.copy,hist:S.hist});
 async function push(){
   const body=payload();
   if(DRIVE.fileId){await gfetch(`/upload/drive/v3/files/${DRIVE.fileId}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body})}
@@ -970,36 +1031,26 @@ async function push(){
   synced();
 }
 function synced(){DRIVE.dirty=false;LS.set('drive.dirty',false);S.meta.synced=Date.now();LS.set('meta',S.meta);DRIVE.err=''}
-function applyRemote(r){
-  S.favs=r.favs||{};S.sq=r.squads||defSquads();if(r.settings)S.set={...S.set,...Object.fromEntries(Object.entries(r.settings).filter(([,v])=>v!=null))};
-  S.hist=mergeHist(S.hist,r.hist);LS.set('history',S.hist);
-  LS.set('favs',S.favs);LS.set('squads',S.sq);LS.set('settings',S.set);
-  S.meta.upd=r.upd||Date.now();synced();render();
-}
-const hasLocal=()=>Object.keys(S.favs).length||S.sq.tabs.some(t=>t.squads.length);
 async function sync(interactive){
   if(DRIVE.busy)return;DRIVE.busy=true;driveBadge();
   try{
     await getToken(interactive);if(!tokOk())return;
-    const first=!DRIVE.on;
-    if(first){DRIVE.on=true;LS.set('drive.on',true)}
+    if(!DRIVE.on){DRIVE.on=true;LS.set('drive.on',true)}
+    stamp();
     const id=await findFile();
     const remote=id?await(await gfetch(`/drive/v3/files/${id}?alt=media`)).json().catch(()=>null):null;
     const rv=remote?.app==='holocron'?remote:null;
-    // l'historique se fusionne toujours (union des points), il ne compte pas comme une modification
-    const histExtra=rv?S.hist.some(h=>!(rv.hist||[]).some(r=>r.t===h.t)):S.hist.length>0;
-    if(rv?.hist){const n=mergeHist(S.hist,rv.hist);if(n.length!==S.hist.length){S.hist=n;LS.set('history',n)}}
-    if(rv&&first){
-      if(hasLocal()&&!confirm(`Des favoris et escouades existent déjà sur ton Google Drive (enregistrés le ${new Date(rv.upd).toLocaleString('fr-FR')}).\n\nOK : les récupérer sur cet appareil.\nAnnuler : les remplacer par ceux de cet appareil.`)){await push();toast('Google Drive mis à jour avec cet appareil.')}
-      else{applyRemote(rv);if(histExtra)await push();toast('Favoris et escouades récupérés depuis Google Drive.')}
-    }else if(rv&&(rv.upd||0)>(S.meta.upd||0)){applyRemote(rv);if(histExtra)await push();toast('Favoris et escouades récupérés depuis Google Drive.')}
-    else if(!rv||DRIVE.dirty||histExtra||(S.meta.upd||0)>(rv.upd||0)){await push()}
-    else synced();
+    const before=coreLocal();
+    if(rv){applyMerged(mergeData(rv));const n=mergeHist(S.hist,rv.hist);if(n.length!==S.hist.length){S.hist=n;LS.set('history',n)}}
+    const after=coreLocal();
+    if(rv&&after!==before){render();toast('Synchronisé : les modifications faites sur tes autres appareils ont été récupérées.')}
+    const same=rv&&after===coreOf({favs:rv.favs,tabs:rv.squads?.tabs,set:rv.settings,del:rv.del,copy:rv.copy})&&(rv.hist||[]).length===S.hist.length;
+    if(same)synced();else await push();
   }catch(e){DRIVE.err=e.message==='auth'?'':e.message;if(interactive&&e.message!=='auth')toast('Synchronisation Google Drive impossible : '+e.message,1)}
   finally{DRIVE.busy=false;driveBadge()}
 }
 let pushT;
-function pushSoon(){if(!DRIVE.on)return;clearTimeout(pushT);pushT=setTimeout(async()=>{if(!tokOk()||DRIVE.busy)return;DRIVE.busy=true;driveBadge();try{await push()}catch(e){DRIVE.err=e.message==='auth'?'':e.message}finally{DRIVE.busy=false;driveBadge()}},1500)}
+function pushSoon(){if(!DRIVE.on)return;clearTimeout(pushT);pushT=setTimeout(()=>{if(tokOk()&&!DRIVE.busy)sync(false)},1500)}
 function driveBadge(){warnState();
   const b=$('#bDrive');if(!b)return;
   b.hidden=!GCLIENT;
@@ -1013,7 +1064,7 @@ function driveBadge(){warnState();
   b.title=DRIVE.on?`Dernière synchro : ${S.meta.synced?new Date(S.meta.synced).toLocaleString('fr-FR'):'jamais'}`:'Garder favoris et escouades sur Google Drive';
 }
 addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden'&&DRIVE.dirty&&tokOk()&&!DRIVE.busy)push().catch(()=>{});
+  if(document.visibilityState==='hidden'&&DRIVE.dirty&&tokOk()&&!DRIVE.busy)sync(false);
   if(document.visibilityState==='visible'&&DRIVE.on){if(tokOk()&&!DRIVE.busy)sync(false);else warnState()}
 });
 function warnState(){const w=$('#warn');if(w)w.hidden=!(DRIVE.on&&!tokOk()&&!$('#gate').open)}
@@ -1098,7 +1149,7 @@ document.addEventListener('click',async e=>{
     case 'gateskip':$('#gate').close();warnState();break;
     case 'copyview':openCopy();break;
     case 'cpdone':setCopyDone(b.closest('[data-sq]').dataset.sq,b.checked);break;
-    case 'cpreset':{const all=LS.get('copydone',{});delete all[curTab().id];LS.set('copydone',all);openCopy();break}
+    case 'cpreset':{const T=curTab(),d=S.copy[T.id]??={},n=Date.now();for(const s of T.squads)if(d[s.id]>0)d[s.id]=-n;LS.set('copydone',S.copy);copyChanged();openCopy();break}
     case 'goalfav':goalToFavs(b.dataset.goal);break;
     case 'order':openOrder(sqEl.dataset.sq);break;
     case 'oppload':{const v=$('#oppcode');if(v)S.opp.code=v.value.replace(/\D/g,'');saveOpp();loadOpp();break}
@@ -1112,6 +1163,8 @@ document.addEventListener('click',async e=>{
 
 /* ---------- Démarrage ---------- */
 (async()=>{
+  if(!SNAP){SNAP=snapOf();LS.set('snap',SNAP)}
+  const c=await idbGet('catalog');if(c)applyCatalog(c);
   const r=await idbGet('roster');
   if(r){S.roster=r;index()}
   render();
