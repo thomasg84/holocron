@@ -1,69 +1,81 @@
-"""Récupère le catalogue swgoh.gg (persos, vaisseaux, prérequis GL) pour Holocron.
+"""Catalogue des unités pour Holocron, lu dans les données du jeu via swgoh-comlink.
 
-Exécuté chaque nuit par GitHub Actions ; écrit des fichiers JSON compacts dans data/.
+Lancé par GitHub Actions (comlink tourne dans un conteneur sur localhost:3200).
+Écrit data/units.json : persos et vaisseaux (nom, portrait, côté, rôle, factions).
 """
-import json, os, sys, urllib.request, datetime
+import json, os, sys, time, urllib.request, datetime
 
-UA = {"User-Agent": "Holocron/1.0 (+https://thomasg84.github.io/holocron/)", "Accept": "application/json"}
-PRE = "https://game-assets.swgoh.gg/textures/tex."
+BASE = os.environ.get("COMLINK", "http://localhost:3200")
+os.makedirs("data", exist_ok=True)
 
 
-def get(url):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=60) as r:
+def post(path, body, timeout=600):
+    req = urllib.request.Request(BASE + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.load(r)
 
 
-def img(u):
-    i = u.get("image") or ""
-    return i[len(PRE):-4] if i.startswith(PRE) and i.endswith(".png") else i
+def wait_ready():
+    for _ in range(60):
+        try:
+            return post("/metadata", {"payload": {}, "enums": False}, timeout=30)
+        except Exception as e:  # noqa: BLE001
+            print("attente de comlink…", e)
+            time.sleep(5)
+    sys.exit("comlink ne répond pas")
 
 
-def unit(u):
-    return {"id": u["base_id"], "name": u.get("name"), "img": img(u), "role": u.get("role"),
-            "al": (u.get("alignment") or "N")[0], "cats": u.get("categories") or [],
-            **({"cap": True} if u.get("capital_ship") or "Capital Ship" in (u.get("role") or "") else {}),
-            **({"ship": u["ship"]} if u.get("ship") else {})}
+meta = wait_ready()
+ver, loc_ver = meta["latestGamedataVersion"], meta["latestLocalizationBundleVersion"]
+print("version", ver, loc_ver)
 
-
-def write(name, obj):
-    with open(os.path.join("data", name), "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
-
-
-os.makedirs("data", exist_ok=True)
-now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-errors = []
-try:
-    chars = get("https://swgoh.gg/api/characters/")
-    ships = get("https://swgoh.gg/api/ships/")
-    write("units.json", {"updated": now, "chars": [unit(u) for u in chars], "ships": [unit(u) for u in ships]})
-    probe = {"ship_keys": sorted(ships[0].keys()), "ship_sample": {k: ships[0][k] for k in ships[0] if k not in ("description",)}}
-except Exception as e:  # noqa: BLE001
-    errors.append(f"units: {e}")
-    probe = {}
-
-try:
-    gl = get("https://swgoh.gg/api/gl-checklist/")
-    write("gl.json", {"updated": now, "data": gl})
-except Exception as e:  # noqa: BLE001
-    errors.append(f"gl-checklist: {e}")
-
-# Sonde temporaire : structure des datacrons et des vaisseaux d'un profil (à retirer ensuite)
-if os.environ.get("PROBE_ALLY"):
+units, cats = None, None
+for seg in range(0, 5):
     try:
-        p = get(f"https://swgoh.gg/api/player/{os.environ['PROBE_ALLY']}/")
-        probe["datacrons"] = (p.get("datacrons") or [])[:2]
-        probe["player_ship"] = next((u["data"] for u in p["units"] if u["data"].get("combat_type") == 2), None)
-        probe["player_keys"] = sorted(p.get("data", {}).keys())
+        d = post("/data", {"payload": {"version": ver, "includePveUnits": False, "requestSegment": seg}, "enums": False})
     except Exception as e:  # noqa: BLE001
-        errors.append(f"probe: {e}")
-    write("_probe.json", probe)
+        print("segment", seg, "erreur", e)
+        continue
+    print("segment", seg, {k: len(v) for k, v in d.items() if isinstance(v, list) and v})
+    if d.get("units"):
+        units = d["units"]
+    if d.get("category"):
+        cats = d["category"]
 
-if errors:
-    print("ERREURS:\n" + "\n".join(errors))
-    write("_errors.json", {"at": now, "errors": errors})
-    if not os.path.exists("data/units.json"):
-        sys.exit(1)
-elif os.path.exists("data/_errors.json"):
-    os.remove("data/_errors.json")
+loc = post("/localization", {"payload": {"id": ver and loc_ver + ":ENG_US"}, "unzip": True})
+text = next(iter(loc.values())) if isinstance(loc, dict) else ""
+L = {}
+for line in text.splitlines():
+    if "|" in line and not line.startswith("#"):
+        k, v = line.split("|", 1)
+        L[k] = v
+
+if os.environ.get("PROBE"):
+    probe = {"unit_keys": sorted(units[0].keys()) if units else None,
+             "unit_sample": {k: units[0][k] for k in ("baseId", "nameKey", "thumbnailName", "combatType", "forceAlignment", "categoryId", "rarity", "obtainable", "legend") if units and k in units[0]},
+             "cat_sample": cats[:3] if cats else None}
+    json.dump(probe, open("data/_probe.json", "w"), ensure_ascii=False, indent=1)
+
+catname = {c["id"]: L.get(c.get("descKey", ""), c.get("descKey")) for c in (cats or []) if c.get("visible")}
+ROLE = {"role_support": "Support", "role_tank": "Tank", "role_attacker": "Attaquant", "role_healer": "Soigneur", "role_capital": "Vaisseau amiral"}
+AL = {1: "N", 2: "L", 3: "D"}
+out = {"chars": {}, "ships": {}}
+for u in units or []:
+    if u.get("rarity") != 7 or not u.get("obtainable") or u.get("combatType") not in (1, 2):
+        continue
+    cids = u.get("categoryId") or []
+    rec = {"id": u["baseId"], "name": L.get(u.get("nameKey"), u["baseId"]),
+           "img": (u.get("thumbnailName") or "").removeprefix("tex."),
+           "al": AL.get(u.get("forceAlignment"), "N"),
+           "role": next((ROLE[c] for c in cids if c in ROLE), None),
+           "cats": sorted({catname[c] for c in cids if c in catname and not c.startswith(("role_", "alignment_"))})}
+    if "role_capital" in cids:
+        rec["cap"] = True
+    out["chars" if u["combatType"] == 1 else "ships"][rec["id"]] = rec
+
+if not out["chars"]:
+    sys.exit("aucune unité trouvée")
+data = {"updated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "version": ver,
+        "chars": sorted(out["chars"].values(), key=lambda r: r["id"]), "ships": sorted(out["ships"].values(), key=lambda r: r["id"])}
+json.dump(data, open("data/units.json", "w"), ensure_ascii=False, separators=(",", ":"))
+print("persos", len(data["chars"]), "vaisseaux", len(data["ships"]))
