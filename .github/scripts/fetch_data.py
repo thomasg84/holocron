@@ -31,6 +31,7 @@ def write(name, obj):
         json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
 
 
+os.makedirs("data", exist_ok=True)
 now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 errors = []
 try:
@@ -60,7 +61,7 @@ if os.environ.get("PROBE_ALLY"):
     write("_probe.json", probe)
 
 if errors:
-    print("\n".join(errors), file=sys.stderr)
+    print("ERREURS:\n" + "\n".join(errors))
     write("_errors.json", {"at": now, "errors": errors})
     if not os.path.exists("data/units.json"):
         sys.exit(1)
