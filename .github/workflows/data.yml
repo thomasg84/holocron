@@ -8,7 +8,6 @@ on:
     paths:
       - ".github/workflows/data.yml"
       - ".github/scripts/fetch_data.py"
-      - ".github/scripts/probe.py"
 
 permissions:
   contents: write
@@ -28,11 +27,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Sonde (temporaire)
-        if: github.event_name == 'push'
-        run: python .github/scripts/probe.py
-        continue-on-error: true
       - name: Lit les données du jeu
+        env:
+          ALLY: "439171553"
         run: python .github/scripts/fetch_data.py
       - name: Publie si changement
         run: |
