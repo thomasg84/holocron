@@ -291,6 +291,23 @@ input,select,textarea{border-radius:4px}
 input:focus,select:focus,textarea:focus{border-color:var(--holo);box-shadow:0 0 0 1px #5cc8ff55,0 0 10px #5cc8ff33;outline:0}
 @media(max-width:600px){.acts{width:100%;flex-wrap:nowrap}.acts .btn{flex:1 1 auto;padding:6px 8px;font-size:14px;min-height:38px}.kpis .btn{width:100%}.brand h1{font-size:21px}.sync{top:6px;right:8px;font-size:10px;padding:2px 8px}.hrow{padding-top:14px}}
 </style>
+
+<style>
+dialog.wide{width:min(1100px,calc(100vw - 12px))}
+.cpl{display:grid;gap:12px}
+.cps{border:1px solid var(--line);border-radius:10px;padding:12px;background:#0f1729;transition:opacity .2s}
+.cps.done{opacity:.4}
+.cps header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:18px}
+.cps label{display:flex;gap:10px;align-items:center;cursor:pointer}
+.cps input[type=checkbox]{width:24px;height:24px;accent-color:var(--gold)}
+.cpu{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.cpi{display:grid;justify-items:center;align-content:start;text-align:center;gap:4px}
+.cpi img{width:68px;height:68px;border-radius:50%;background:#0d1424;border:2px solid #2e4166}
+.cpi b{font-size:15px;line-height:1.2}.cpi small{color:var(--gold);font:700 12px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em}
+.cpi.emp{opacity:.4}.cpe{width:68px;height:68px;display:grid;place-items:center;border:2px dashed #2e4166;border-radius:50%}
+.cpn{margin:10px 0 0;font-size:14px;color:#c9d2e3;border-left:3px solid var(--gold);padding-left:8px}
+@media(max-width:600px){.cpu{grid-template-columns:repeat(3,minmax(0,1fr))}.cpi img,.cpe{width:56px;height:56px}.cpi b{font-size:13px}}
+</style>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
 <script>
@@ -522,7 +539,7 @@ function renderSquads(){
   const T=curTab(),used=new Set(T.squads.flatMap(s=>s.units).filter(Boolean));
   $('#main').innerHTML=`<div class="sqtabs" role="tablist">${S.sq.tabs.map(t=>`<button role="tab" class="${t===T?'on':''}" data-act="sqtab" data-tab="${esc(t.id)}">${esc(t.name)} <small>${t.squads.length}</small></button>`).join('')}<button data-act="addtab">+ Onglet</button></div>
   <div class="sqbar"><span class="mute">${used.size} unité${used.size>1?'s':''} placée${used.size>1?'s':''} · ${(T.kind==='fleet'?ships():chars()).length-used.size} disponibles · ${T.kind==='fleet'?'flottes : 1 amiral, 3 au départ, 4 en renfort':'escouades de '+T.size}</span>
-  <span style="display:flex;gap:6px;flex-wrap:wrap">${T.fixed?'':'<button class="btn sm" data-act="deltab">Supprimer l\'onglet</button>'}<button class="btn sm" data-act="clrtab">Vider</button><button class="btn pri" data-act="addsq">+ Nouvelle escouade</button></span></div>
+  <span style="display:flex;gap:6px;flex-wrap:wrap">${T.fixed?'':'<button class="btn sm" data-act="deltab">Supprimer l\'onglet</button>'}<button class="btn sm" data-act="copyview">Vue à recopier</button><button class="btn sm" data-act="clrtab">Vider</button><button class="btn pri" data-act="addsq">+ Nouvelle escouade</button></span></div>
   <div class="sqlist">${T.squads.map(s=>squadHtml(T,s)).join('')||'<div class="empty">Aucune escouade dans cet onglet. Crée la première !</div>'}</div>`;
 }
 function squadHtml(T,s){
@@ -861,6 +878,29 @@ function goalToFavs(gid){
   save.favs();toast(n?`${n} perso${n>1?'s':''} ajouté${n>1?'s':''} ou mis à jour dans tes favoris (priorité haute).`:'Rien à ajouter : les persos débloqués sont déjà à jour dans tes favoris.');
 }
 
+
+/* ---------- Vue à recopier dans le jeu ---------- */
+let wake=null;
+function openCopy(){
+  const T=curTab(),done=LS.get('copydone',{})[T.id]||{};
+  const nb=T.squads.filter(s=>done[s.id]).length;
+  $('#dlg').classList.add('wide');delete $('#dlg').dataset.id;
+  $('#dlg').innerHTML=`<div class="dh"><div><h2>${esc(T.name)} · à recopier</h2><div class="mute" id="cpcount">${nb} escouade${nb>1?'s':''} recopiée${nb>1?'s':''} sur ${T.squads.length} · l'écran reste allumé</div></div><button class="btn sm x" data-act="close">Fermer</button></div>
+  <div class="db"><div class="cpl">${T.squads.map((s,i)=>{const dc=s.dc&&dcs().find(x=>x.id===s.dc);return `<section class="cps ${done[s.id]?'done':''}" data-sq="${esc(s.id)}">
+    <header><label><input type="checkbox" data-act="cpdone" ${done[s.id]?'checked':''} aria-label="Recopiée"> <b>${i+1}. ${esc(s.name)}</b></label>${dc?`<span class="tag">◆ ${esc(dcLabel(dc))}</span>`:''}</header>
+    <div class="cpu">${s.units.map((id,j)=>{const u=id&&S.byId[id],lb=slotLbl(T,j);return `<div class="cpi ${u?'':'emp'}">${id?`<img alt="" src="${IMG(id)}" onerror="this.style.visibility='hidden'">`:'<span class="cpe">—</span>'}<b>${u?esc(u.name):id?esc(META[id]?.name||id):'(vide)'}</b>${lb?`<small>${lb}</small>`:''}</div>`}).join('')}</div>
+    ${s.note?`<p class="cpn">${esc(s.note)}</p>`:''}</section>`}).join('')||'<div class="empty">Aucune escouade dans cet onglet.</div>'}</div>
+  ${T.squads.length?'<div><button class="btn sm" data-act="cpreset">Tout décocher</button></div>':''}</div>`;
+  if(!$('#dlg').open)$('#dlg').showModal();
+  try{navigator.wakeLock?.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
+}
+function setCopyDone(sqId,on){
+  const T=curTab(),all=LS.get('copydone',{}),d=all[T.id]||{};
+  if(on)d[sqId]=1;else delete d[sqId];all[T.id]=d;LS.set('copydone',all);
+  document.querySelector(`.cps[data-sq="${CSS.escape(sqId)}"]`)?.classList.toggle('done',!!on);
+  const nb=T.squads.filter(s=>d[s.id]).length,c=$('#cpcount');if(c)c.textContent=`${nb} escouade${nb>1?'s':''} recopiée${nb>1?'s':''} sur ${T.squads.length} · l'écran reste allumé`;
+}
+
 /* ---------- Synchronisation Google Drive ---------- */
 const GCLIENT='356427605966-3kd6a6t47qcoth4hrid2mrt9t6kfjdvl.apps.googleusercontent.com';   // identifiant client OAuth (projet Google Cloud « Holocron »)
 const DFILE='holocron-data.json';
@@ -995,7 +1035,7 @@ document.addEventListener('change',e=>{
   }
   if(t.dataset.field){const s=findSq(t.closest('[data-sq]')?.dataset.sq);if(s){s[t.dataset.field]=t.value;save.sq()}}
 });
-$('#dlg').addEventListener('close',()=>{if(!S.roster)return render();renderHead();if(S.view==='roster'&&$('#grid'))drawGrid();else render()});
+$('#dlg').addEventListener('close',()=>{$('#dlg').classList.remove('wide');try{wake?.release()}catch(e){}wake=null;if(!S.roster)return render();renderHead();if(S.view==='roster'&&$('#grid'))drawGrid();else render()});
 $('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
 
 let fileKind='roster';
@@ -1027,6 +1067,9 @@ document.addEventListener('click',async e=>{
     case 'paste':{const v=$('#spaste').value.trim();if(!v)break;try{await ingest(JSON.parse(v),'import manuel');$('#dlg').close()}catch(err){toast('Import impossible : '+err.message,1)}break}
     case 'file':fileKind=b.dataset.kind;$('#fileIn').click();break;
     case 'export':exportBackup();break;
+    case 'copyview':openCopy();break;
+    case 'cpdone':setCopyDone(b.closest('[data-sq]').dataset.sq,b.checked);break;
+    case 'cpreset':{const all=LS.get('copydone',{});delete all[curTab().id];LS.set('copydone',all);openCopy();break}
     case 'goalfav':goalToFavs(b.dataset.goal);break;
     case 'order':openOrder(sqEl.dataset.sq);break;
     case 'oppload':{const v=$('#oppcode');if(v)S.opp.code=v.value.replace(/\D/g,'');saveOpp();loadOpp();break}
