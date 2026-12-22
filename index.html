@@ -39,8 +39,9 @@ header.top{background:linear-gradient(180deg,#111a2e,var(--bg));border-bottom:1p
 .kpi span{color:var(--mute);font-size:13px}
 .kpi .up{color:var(--ok);font-size:13px;margin-left:4px}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
-nav.tabs{max-width:1240px;margin:12px auto 0;display:flex;gap:4px;overflow-x:auto}
-nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:600 17px "Barlow Condensed",sans-serif;color:var(--mute);white-space:nowrap}
+nav.tabs{max-width:1240px;margin:12px auto 0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:600 17px "Barlow Condensed",sans-serif;color:var(--mute);white-space:nowrap}
 nav.tabs button.on{color:var(--ink);border-color:var(--gold)}
 #msg{max-width:1240px;margin:10px auto 0;padding:0 16px}
 .note{background:var(--pan);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:8px;padding:10px 14px}
@@ -75,6 +76,7 @@ nav.tabs button.on{color:var(--ink);border-color:var(--gold)}
 main{max-width:1240px;margin:auto;padding:14px 16px 60px}
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .filters input[type=search]{flex:1 1 200px}
+@media(max-width:600px){.filters select{flex:1 1 calc(50% - 4px)}.filters input[type=search]{flex-basis:100%}.brand h1{font-size:26px}.kpis{gap:14px}.kpi b{font-size:20px}nav.tabs button{padding:10px 11px;font-size:16px}}
 .filters label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:14px}
 .count{color:var(--mute);font-size:14px;margin:0 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:12px}
@@ -138,7 +140,7 @@ dialog::backdrop{background:#000a}
 </style>
 
 <style>
-.sqtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}
+.sqtabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .sqtabs button{flex:none;white-space:nowrap;background:var(--pan);border:1px solid var(--line);border-radius:20px;padding:6px 14px;min-height:40px}
 .sqtabs button.on{background:var(--gold);color:#1a1400;border-color:var(--gold);font-weight:600}
 .sqtabs small{opacity:.7}
@@ -880,6 +882,7 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&
 function render(){
   renderHead();driveBadge();
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
+  document.querySelector('#nav button.on')?.scrollIntoView({block:'nearest',inline:'center'});
   if(!S.roster){$('#main').innerHTML=`<div class="empty"><h2 class="cond" style="color:var(--ink);font-size:28px">Bienvenue dans ton Holocron</h2><p>Clique sur <b>Mettre à jour</b> pour charger ton roster depuis swgoh.gg (code allié ${esc(S.set.ally)}).</p><button class="btn pri" data-act="update">Charger mon roster</button></div>`;return}
   ({roster:renderRoster,favs:renderFavs,goals:renderGoals,squads:renderSquads,mods:renderMods,dcs:renderDcs,hist:renderHist})[S.view]();
 }
