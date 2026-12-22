@@ -75,13 +75,15 @@ for u in C.get("units", []):
            "cats": sorted({catname[c] for c in cids if c in catname and not c.startswith(("role_", "alignment_"))})}
     if "role_capital" in cids:
         rec["cap"] = True
+    if any(str(r.get("skillId", "")).startswith("leaderskill") for r in u.get("skillReference", [])):
+        rec["lead"] = True
     out["chars" if u["combatType"] == 1 else "ships"][rec["id"]] = rec
 if not out["chars"]:
     sys.exit("aucune unité trouvée")
 units = {"updated": NOW, "version": ver, "chars": sorted(out["chars"].values(), key=lambda r: r["id"]),
          "ships": sorted(out["ships"].values(), key=lambda r: r["id"])}
 save("units.json", units)
-print("persos", len(units["chars"]), "vaisseaux", len(units["ships"]))
+print("persos", len(units["chars"]), "vaisseaux", len(units["ships"]), "chefs", sum(1 for r in units["chars"] if r.get("lead")))
 
 # ---------- Prérequis du Journey Guide ----------
 REQ = {r["id"]: r for r in C.get("requirement", [])}
