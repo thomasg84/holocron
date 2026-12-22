@@ -70,6 +70,7 @@ nav.tabs button.on{color:var(--ink);border-color:var(--gold)}
     <button data-view="favs">Favoris &amp; farm</button>
     <button data-view="goals">Objectifs</button>
     <button data-view="squads">Escouades</button>
+    <button data-view="gac">GAC</button>
     <button data-view="mods">Mods</button>
     <button data-view="dcs">Datacrons</button>
     <button data-view="hist">Historique</button>
@@ -104,6 +105,22 @@ main{max-width:1240px;margin:auto;padding:14px 16px 60px}
 .fav{position:absolute;top:4px;left:4px;width:30px;height:30px;border:0;background:none;color:#3a4763;font-size:20px;line-height:1;padding:0}
 .fav.on{color:var(--gold)}
 .empty{padding:40px 16px;text-align:center;color:var(--mute)}
+.gsec{font:700 18px 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);margin:18px 0 8px}
+.gh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.gms{display:flex;gap:6px;flex-wrap:wrap}
+.gm{position:relative;width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid var(--line);flex:none;display:inline-block;vertical-align:middle;background:var(--pan2)}
+.gm.L{border-color:var(--ls)}.gm.D{border-color:var(--ds)}
+.gm img{width:100%;height:100%;object-fit:cover}
+.gm i{position:absolute;bottom:0;left:0;right:0;font:700 10px/1.3 Barlow,sans-serif;font-style:normal;text-align:center;background:rgba(0,0,0,.7)}
+.statg .stat small{display:block;font-size:12px;color:var(--mute)}.stat small.bad{color:var(--ds)}.stat small.good{color:var(--ok)}
+.crow{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.res{font:700 13px Barlow,sans-serif;padding:2px 8px;border-radius:4px}.res.w{background:rgba(90,211,138,.15);color:var(--ok)}.res.l{background:rgba(255,77,94,.15);color:var(--ds)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.ctrf h3{margin:14px 0 6px}.ctrf select{max-width:100%}
+.zones{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.zones select{width:100%;margin-top:6px}
+.zones .gh{flex-wrap:nowrap}.zones .gh label{white-space:nowrap;font-size:13px}.zones .gh input{width:52px;min-height:32px;padding:2px 6px}
+@media(max-width:640px){.crow{grid-template-columns:auto minmax(0,1fr) auto}.crow .gms{grid-column:1/-1;order:3}.gm{width:40px;height:40px}}
 </style>
 <main id="main"></main>
 
@@ -368,6 +385,8 @@ const save={favs:()=>LS.set('favs',S.favs),sq:()=>LS.set('squads',S.sq),set:()=>
 migrateSquads();
 S.del=LS.get('del',{favs:{},sq:{},tab:{}});
 S.copy=LS.get('copydone',{});
+S.del.ctr??={};
+S.gac=LS.get('gac',{ctr:{},plan:{}});S.gac.ctr??={};S.gac.plan??={};
 let SNAP=LS.get('snap',null);
 
 /* ---------- Utilitaires ---------- */
@@ -815,7 +834,7 @@ addEventListener('resize',()=>{if(S.view==='hist'&&S.roster){clearTimeout(lineCh
 let CATALOG=null;
 function applyCatalog(d){
   CATALOG=d;
-  for(const u of d.chars)META[u.id]={img:u.img,role:u.role,al:u.al||'N',cats:u.cats||[],cap:!!u.cap,ship:false,name:u.name};
+  for(const u of d.chars)META[u.id]={img:u.img,role:u.role,al:u.al||'N',cats:u.cats||[],cap:!!u.cap,lead:!!u.lead,ship:false,name:u.name};
   for(const u of d.ships)META[u.id]={img:u.img,role:u.role,al:u.al||'N',cats:u.cats||[],cap:!!u.cap,ship:true,name:u.name};
 }
 async function loadCatalog(){
@@ -957,7 +976,7 @@ const newer=(a,b)=>!a?b:!b?a:((b.u||0)>=(a.u||0)?b:a); // égalité : la version
 const dead=(del,id,u)=>!!del[id]&&del[id]>=(u||0);
 function mergeData(r){
   const del={favs:{},sq:{},tab:{}},old=Date.now()-120*864e5;
-  for(const k of ['favs','sq','tab'])for(const src of [S.del,r.del||{}])for(const [id,t] of Object.entries(src[k]||{}))if(t>old)del[k][id]=Math.max(del[k][id]||0,t);
+  del.ctr={};for(const k of ['favs','sq','tab','ctr'])for(const src of [S.del,r.del||{}])for(const [id,t] of Object.entries(src[k]||{}))if(t>old)del[k][id]=Math.max(del[k][id]||0,t);
   const favs={};
   for(const id of new Set([...Object.keys(S.favs),...Object.keys(r.favs||{})])){const f=newer(S.favs[id],r.favs?.[id]);if(!dead(del.favs,id,f.u))favs[id]={...f}}
   const lt=S.sq.tabs,rt=r.squads?.tabs||[],tabs=[];
@@ -971,21 +990,205 @@ function mergeData(r){
   const set=(r.settings?.u||0)>(S.set.u||0)?{...S.set,...Object.fromEntries(Object.entries(r.settings).filter(([,v])=>v!=null))}:S.set;
   const copy={};
   for(const src of [S.copy,r.copy||{}])for(const [tid,m] of Object.entries(src||{}))for(const [sid,v] of Object.entries(m||{})){copy[tid]??={};const c=copy[tid][sid];if(c==null||Math.abs(v)>Math.abs(c))copy[tid][sid]=v}
-  return{favs,squads:{active:S.sq.active,tabs},set,del,copy};
+  const rg=r.gac||{},ctr={},plan={};
+  for(const id of new Set([...Object.keys(S.gac.ctr),...Object.keys(rg.ctr||{})])){const c=newer(S.gac.ctr[id],rg.ctr?.[id]);if(!dead(del.ctr,id,c.u))ctr[id]=c}
+  for(const f of new Set([...Object.keys(S.gac.plan),...Object.keys(rg.plan||{})]))plan[f]=newer(S.gac.plan[f],rg.plan?.[f]);
+  return{favs,squads:{active:S.sq.active,tabs},set,del,copy,gac:{ctr,plan}};
 }
 function coreOf(o){
   const tabs=(o.tabs||[]).map(t=>[t.id,t.name,t.size,t.kind||'',t.u||0,t.squads.map(s=>[s.id,s.name,s.note||'',s.units,s.dc||'',s.u||0])]);
   const favs=Object.keys(o.favs||{}).sort().map(k=>[k,jf(o.favs[k]),o.favs[k].u||0]);
   const sk=o.set||{},set=[sk.ally,sk.modSpd,sk.modSec,sk.modScope,sk.u||0];
   const srt=x=>Object.keys(x||{}).sort().map(k=>[k,typeof x[k]==='object'?srt(x[k]):x[k]]);
-  return JSON.stringify([favs,tabs,set,srt(o.del),srt(o.copy)]);
+  const g=o.gac||{},gc=Object.keys(g.ctr||{}).sort().map(k=>JSON.stringify(g.ctr[k])),gp=Object.keys(g.plan||{}).sort().map(k=>JSON.stringify(g.plan[k]));
+  return JSON.stringify([favs,tabs,set,srt(o.del),srt(o.copy),gc,gp]);
 }
-const coreLocal=()=>coreOf({favs:S.favs,tabs:S.sq.tabs,set:S.set,del:S.del,copy:S.copy});
+const coreLocal=()=>coreOf({favs:S.favs,tabs:S.sq.tabs,set:S.set,del:S.del,copy:S.copy,gac:S.gac});
 function applyMerged(m){
-  S.favs=m.favs;S.sq=m.squads;migrateSquads();S.set=m.set;S.del=m.del;S.copy=m.copy;
+  S.favs=m.favs;S.sq=m.squads;migrateSquads();S.set=m.set;S.del=m.del;S.copy=m.copy;S.gac=m.gac;LS.set('gac',S.gac);
   LS.set('favs',S.favs);LS.set('squads',S.sq);LS.set('settings',S.set);LS.set('del',S.del);LS.set('copydone',S.copy);
   SNAP=snapOf();LS.set('snap',SNAP);
 }
+
+
+/* ---------- Compagnon GAC : repérage, carnet de contres, plan de manche ---------- */
+S.gtab='scout';S.scout=null;S.gfmt='5';S.cq='';S.cf='';
+const FMT={'5':{n:'GAC 5v5',tab:'gac5',size:5},'3':{n:'GAC 3v3',tab:'gac3',size:3}};
+const ZONES=[['top','Haut'],['bot','Bas'],['back','Fond'],['fleet','Flotte']];
+const ZDEF={'5':{top:4,bot:4,back:3,fleet:3},'3':{top:5,bot:5,back:5,fleet:3}};
+const CTR_URL=id=>`https://swgoh.gg/gac/counters/${encodeURIComponent(id)}/`;
+const uname=id=>S.byId[id]?.name||META[id]?.name||S.scout?.units.find(u=>u.id===id)?.name||id;
+const tabById=id=>S.sq.tabs.find(t=>t.id===id);
+const sqById=id=>{for(const t of S.sq.tabs){const s=t.squads.find(x=>x.id===id);if(s)return{t,s}}return null};
+function idByName(n){n=String(n||'').trim().toLowerCase();if(!n)return'';
+  const eq=x=>(x||'').toLowerCase()===n;
+  for(const L of [S.roster?.units||[],S.scout?.units||[]]){const u=L.find(u=>eq(u.name));if(u)return u.id}
+  const c=Object.entries(META).filter(([,m])=>eq(m.name)).map(([id])=>id).sort((a,b)=>a.includes('_')-b.includes('_')||a.length-b.length);
+  return c[0]||''}
+const nameList=ship=>[...new Set(Object.values(META).filter(m=>!!m.ship===ship).map(m=>m.name))].sort().map(n=>`<option value="${esc(n)}">`).join('');
+const mini=(id,u,extra='')=>`<span class="gm ${META[id]?.al||'N'}" title="${esc(uname(id))}${u?.st?.[5]?' · ⚡'+Math.round(u.st[5]):''}"><img loading="lazy" alt="" src="${IMG(id)}" onerror="this.style.visibility='hidden'">${u&&u.ct!==2?`<i>${esc(lvlLabel(u))}</i>`:''}${extra}</span>`;
+function gacSave(){LS.set('gac',S.gac);LS.set('del',S.del);markDirty();driveBadge()}
+function renderGac(){
+  const tabs=[['scout','Adversaire'],['ctr','Carnet de contres'],['plan','Plan de manche']];
+  $('#main').innerHTML=`<div class="sqtabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="${S.gtab===k?'on':''}" data-act="gtab" data-k="${k}">${l}</button>`).join('')}</div><div id="gbody"></div>
+  <datalist id="dlu">${nameList(false)}</datalist><datalist id="dls">${nameList(true)}</datalist>`;
+  ({scout:renderScout,ctr:renderCtr,plan:renderPlan})[S.gtab]();
+}
+
+/* C7 — repérage de l'adversaire */
+function probTeams(R,size){
+  const used=new Set(),ch=R.units.filter(u=>u.ct===1);
+  const leads=ch.filter(u=>META[u.id]?.lead).sort((a,b)=>(b.gl-a.gl)||b.gp-a.gp);
+  const out=[];
+  for(const L of leads){
+    if(used.has(L.id))continue;
+    const lc=new Set((META[L.id]?.cats||[]).filter(c=>!GENERIC.has(c)));
+    const mates=ch.filter(u=>u.id!==L.id&&!used.has(u.id)&&!(u.gl&&L.gl)).map(u=>({u,k:(META[u.id]?.cats||[]).filter(c=>lc.has(c)).length})).filter(x=>x.k>0)
+      .sort((a,b)=>b.k-a.k||b.u.gp-a.u.gp).slice(0,size-1).map(x=>x.u);
+    if(mates.length<size-1&&!L.gl)continue;
+    const team=[L,...mates];team.forEach(u=>used.add(u.id));
+    out.push({lead:L,team,gp:team.reduce((a,u)=>a+u.gp,0)});
+  }
+  return out.sort((a,b)=>(b.lead.gl-a.lead.gl)||b.gp-a.gp).slice(0,size===3?15:12);
+}
+const rosterKpi=R=>{const ch=R.units.filter(u=>u.ct===1);return{gp:R.player.gp||ch.reduce((a,u)=>a+u.gp,0),gl:ch.filter(u=>u.gl).length,r7:ch.filter(u=>(u.relic??-1)>=7).length,r9:ch.filter(u=>(u.relic??-1)>=9).length,s300:ch.filter(u=>(u.st[5]||0)>=300).length}};
+function ctrStats(leadId,fmt){const L=Object.values(S.gac.ctr).filter(c=>c.op?.[0]===leadId&&(!fmt||c.fmt===fmt));const w=L.filter(c=>c.res==='W').length;return{n:L.length,w,l:L.length-w,list:L}}
+function renderScout(){
+  const R=S.scout,me=S.roster;
+  let h=`<div class="filters" style="margin:0 0 12px"><input id="scode" inputmode="numeric" placeholder="Code allié de l'adversaire" value="${esc(S.opp.code)}" style="flex:0 1 220px" aria-label="Code allié adverse">
+    <button class="btn pri" data-act="scload">Analyser</button>
+    <select id="gfmt" aria-label="Format">${Object.entries(FMT).map(([k,f])=>opt(k,f.n,S.gfmt)).join('')}</select></div>`;
+  if(!R){$('#gbody').innerHTML=h+`<div class="empty">Entre le code allié de ton adversaire de la manche (visible sur son profil en jeu) pour voir ses équipes probables face aux tiennes.</div>`;return}
+  const a=rosterKpi(me),b=rosterKpi(R),cmp=(l,x,y,f=v=>v)=>`<div class="stat"><span class="mute">${l}</span><b>${f(y)}</b><small class="${y>x?'bad':y<x?'good':''}">toi ${f(x)}</small></div>`;
+  const teams=probTeams(R,FMT[S.gfmt].size);
+  const mySq=(tabById(FMT[S.gfmt].tab)?.squads||[]).filter(s=>s.units.some(Boolean));
+  h+=`<section class="goal"><div class="gh"><div><b class="cond" style="font-size:20px">${esc(R.player.name)}</b> <span class="mute">${esc(R.player.guild||'')}</span></div><a class="btn sm" href="https://swgoh.gg/p/${esc(S.opp.code)}/" target="_blank" rel="noopener">Profil swgoh.gg ↗</a></div>
+    <div class="statg">${cmp('PG',a.gp,b.gp,kfmt)}${cmp('GL',a.gl,b.gl)}${cmp('R7+',a.r7,b.r7)}${cmp('R9+',a.r9,b.r9)}${cmp('Vitesse 300+',a.s300,b.s300)}</div></section>`;
+  const caps=R.units.filter(u=>u.ct===2&&isCap(u.id)).sort((x,y)=>y.gp-x.gp);
+  if(caps.length)h+=`<h3 class="gsec">Vaisseaux amiraux</h3><div class="tags">${caps.map(u=>`<span class="tag">${esc(u.name)} · ${u.stars}★</span>`).join('')}</div>`;
+  h+=`<h3 class="gsec">Équipes probables (${FMT[S.gfmt].n})</h3><p class="count">Estimation à partir de ses chefs et des persos de même faction les plus puissants. Sa vraie défense peut différer.</p><div class="rows">`;
+  h+=teams.map(T=>{const st=ctrStats(T.lead.id,S.gfmt),best=Object.entries(st.list.reduce((m,c)=>{const k=c.me?.[0]||'';(m[k]??=[0,0])[c.res==='W'?0:1]++;return m},{})).sort((x,y)=>y[1][0]-x[1][0]).slice(0,3);
+    const lspd=Math.round(T.lead.st[5]||0);
+    return `<div class="goal gteam"><div class="gh"><div><b>${esc(T.lead.name)}</b> <span class="mute">${kfmt(T.gp)} PG · chef ⚡${lspd}</span></div>
+      <span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn sm" href="${CTR_URL(T.lead.id)}" target="_blank" rel="noopener">Contres swgoh.gg ↗</a><button class="btn sm" data-act="ctrnew" data-op="${esc(T.team.map(u=>u.id).join(','))}">Noter un combat</button><button class="btn sm" data-act="plres" data-op="${esc(T.lead.id)}">Réserver un contre</button></span></div>
+      <div class="gms">${T.team.map(u=>mini(u.id,u)).join('')}</div>
+      <div class="mute" style="font-size:13px;margin-top:6px">${st.n?`Ton carnet : ${st.w} victoire${st.w>1?'s':''}, ${st.l} défaite${st.l>1?'s':''}${best.length?' · meilleur(s) : '+best.map(([id,[w,l]])=>`${esc(uname(id))} (${w}-${l})`).join(', '):''}`:'Pas encore de combat noté contre ce chef.'}
+      ${mySq.length?` · plus rapides que son chef : ${mySq.filter(s=>{const l=S.byId[s.units.find(Boolean)];return l&&Math.round(l.st[5]||0)>lspd}).map(s=>esc(s.name)).join(', ')||'aucune de tes escouades'}`:''}</div></div>`}).join('')||'<div class="empty">Aucun chef repéré.</div>';
+  $('#gbody').innerHTML=h+'</div>';
+}
+async function loadScout(){
+  const code=(S.opp.code||'').replace(/\D/g,'');
+  if(code.length!==9){toast('Le code allié doit faire 9 chiffres.',1);return}
+  $('#gbody').insertAdjacentHTML('afterbegin','<p class="count">Chargement de son roster…</p>');
+  try{const r=await fetch(API(code),{cache:'no-store'});if(!r.ok)throw new Error(r.status===404?'joueur introuvable sur swgoh.gg':'HTTP '+r.status);
+    S.scout=normalize(await r.json());S.oppR=S.scout;idbSet('scout',S.scout);renderScout()}
+  catch(e){toast("Impossible de charger son roster : "+e.message,1);renderScout()}
+}
+
+/* C8 — carnet de contres */
+function renderCtr(){
+  const q=S.cq.toLowerCase(),all=Object.values(S.gac.ctr).filter(c=>(!S.cf||c.fmt===S.cf)&&(!q||[...(c.op||[]),...(c.me||[])].some(id=>uname(id).toLowerCase().includes(q))||(c.note||'').toLowerCase().includes(q)));
+  const g={};for(const c of all)(g[c.op?.[0]||'?']??=[]).push(c);
+  const groups=Object.entries(g).map(([id,L])=>({id,L:L.sort((a,b)=>b.t-a.t),w:L.filter(c=>c.res==='W').length})).sort((a,b)=>b.L.length-a.L.length);
+  const tot=Object.values(S.gac.ctr),tw=tot.filter(c=>c.res==='W').length;
+  $('#gbody').innerHTML=`<div class="filters" style="margin:0 0 12px"><button class="btn pri" data-act="ctrnew">+ Noter un combat</button>
+    <input type="search" id="cq" placeholder="Chercher un perso, une note…" value="${esc(S.cq)}" aria-label="Recherche dans le carnet">
+    <select id="cf" aria-label="Format">${opt('','Tous les formats',S.cf)+opt('5','5v5',S.cf)+opt('3','3v3',S.cf)+opt('f','Flottes',S.cf)}</select></div>
+    <p class="count">${tot.length} combat${tot.length>1?'s':''} noté${tot.length>1?'s':''}${tot.length?` · ${Math.round(tw/tot.length*100)} % de victoires`:''}. Le carnet est gardé sur tous tes appareils via Drive.</p>
+    <div class="rows">${groups.map(G=>`<section class="goal"><div class="gh"><div>${mini(G.id)} <b>contre ${esc(uname(G.id))}</b> <span class="mute">${G.w}-${G.L.length-G.w}</span></div><a class="btn sm" href="${CTR_URL(G.id)}" target="_blank" rel="noopener">Contres swgoh.gg ↗</a></div>
+      ${G.L.map(c=>`<div class="crow"><span class="res ${c.res==='W'?'w':'l'}">${c.res==='W'?'Gagné':'Perdu'}</span><div class="gms">${(c.me||[]).map(id=>mini(id,S.byId[id])).join('')}</div>
+        <div class="mute" style="font-size:13px">${c.res==='W'&&c.ban!=null&&c.ban!==''?c.ban+' bannières · ':''}${new Date(c.t).toLocaleDateString('fr-FR')}${(c.op||[]).length>1?' · face à '+c.op.slice(1).map(id=>esc(uname(id))).join(', '):''}${c.note?'<br>'+esc(c.note):''}</div>
+        <span><button class="ib" data-act="ctredit" data-id="${esc(c.id)}" aria-label="Modifier">✎</button><button class="ib" data-act="ctrdel" data-id="${esc(c.id)}" aria-label="Supprimer">✕</button></span></div>`).join('')}</section>`).join('')||'<div class="empty">Ton carnet est vide. Après chaque combat de GAC, note ton équipe, celle d\'en face et le résultat : ta propre base de contres se construit saison après saison.</div>'}</div>`;
+}
+function openCtr(id,opIds,draft){
+  const c=draft||(id?S.gac.ctr[id]:{fmt:S.gfmt==='3'?'3':'5',me:[],op:opIds||[],res:'W',ban:'',note:''});if(!c)return;
+  const fl=c.fmt==='f',dl=fl?'dls':'dlu',n=fl?8:(c.fmt==='3'?3:5);
+  const sqs=S.sq.tabs.filter(t=>fl?t.kind==='fleet':t.kind!=='fleet').flatMap(t=>t.squads.filter(s=>s.units.some(Boolean)).map(s=>({t,s})));
+  const field=(pre,i,v)=>`<input list="${dl}" id="${pre}${i}" data-uid="${esc(v||'')}" value="${esc(v?uname(v):'')}" placeholder="${i===0?(fl?'Amiral':'Chef'):'Perso '+(i+1)}" aria-label="${pre==='cm'?'Mon équipe':'Équipe adverse'} ${i+1}">`;
+  $('#dlg').innerHTML=`<div class="dh"><div><h2>${id?'Modifier le combat':'Noter un combat'}</h2></div><button class="btn sm x" data-act="close">Fermer</button></div>
+  <div class="db ctrf" data-id="${esc(id||'')}">
+    <label>Format <select id="cfmt">${opt('5','5v5',c.fmt)+opt('3','3v3',c.fmt)+opt('f','Flotte',c.fmt)}</select></label>
+    <h3>Mon équipe</h3>${sqs.length?`<select id="csq" aria-label="Reprendre une de mes escouades"><option value="">Reprendre une de mes escouades…</option>${sqs.map(({t,s})=>`<option value="${esc(s.id)}">${esc(t.name)} · ${esc(s.name)}</option>`).join('')}</select>`:''}
+    <div class="cgrid">${Array.from({length:n},(_,i)=>field('cm',i,c.me[i])).join('')}</div>
+    <h3>Équipe adverse</h3><div class="cgrid">${Array.from({length:n},(_,i)=>field('co',i,c.op[i])).join('')}</div>
+    <div class="filters" style="margin:12px 0 0"><label><input type="radio" name="cres" value="W" ${c.res==='W'?'checked':''}> Gagné</label><label><input type="radio" name="cres" value="L" ${c.res!=='W'?'checked':''}> Perdu</label>
+    <label>Bannières <input type="number" id="cban" min="0" max="80" value="${esc(c.ban??'')}" style="width:80px"></label></div>
+    <input id="cnote" value="${esc(c.note||'')}" placeholder="Note : ordre de jeu, cible prioritaire, omicron adverse…" style="width:100%;margin-top:10px" aria-label="Note">
+    <div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" data-act="ctrsave">Enregistrer</button></div></div>`;
+  delete $('#dlg').dataset.id;if(!$('#dlg').open)$('#dlg').showModal();
+}
+function readTeam(pre,n){const ids=[],bad=[];for(let i=0;i<n;i++){const e=$('#'+pre+i);if(!e||!e.value.trim())continue;const id=e.dataset.uid&&uname(e.dataset.uid)===e.value.trim()?e.dataset.uid:idByName(e.value);if(id)ids.push(id);else bad.push(e.value.trim())}return{ids,bad}}
+function saveCtr(){
+  const f=$('.ctrf'),id=f.dataset.id||uid(),fmt=$('#cfmt').value,n=fmt==='f'?8:(fmt==='3'?3:5);
+  const me=readTeam('cm',n),op=readTeam('co',n),bad=[...me.bad,...op.bad];
+  if(bad.length){toast('Perso inconnu : '+bad.join(', ')+'. Choisis un nom dans la liste.',1);return}
+  if(!op.ids.length){toast("Indique au moins le chef adverse.",1);return}
+  if(!me.ids.length){toast("Indique au moins ton chef.",1);return}
+  const old=S.gac.ctr[id];
+  S.gac.ctr[id]={id,t:old?.t||Date.now(),u:Date.now(),fmt,me:me.ids,op:op.ids,res:document.querySelector('[name=cres]:checked')?.value||'W',ban:$('#cban').value===''?'':+$('#cban').value,note:$('#cnote').value.trim().slice(0,300)};
+  delete S.del.ctr[id];gacSave();$('#dlg').close();S.view='gac';S.gtab=S.gtab==='scout'?'scout':'ctr';render();toast('Combat enregistré dans ton carnet.');
+}
+
+/* C9 — plan de manche */
+function curPlan(){const f=S.gfmt;return S.gac.plan[f]??={u:0,n:{...ZDEF[f]},def:{},off:[]}}
+function planUsage(P){
+  const use={},add=(id,where)=>{(use[id]??=new Set()).add(where)};
+  const sq=[];for(const [z] of ZONES)(P.def[z]||[]).forEach(x=>x&&sq.push(['Défense '+ZONES.find(q=>q[0]===z)[1],x]));
+  for(const o of P.off)if(o.sq)sq.push(['Attaque vs '+uname(o.op),o.sq]);
+  const cnt={};for(const [,x] of sq)cnt[x]=(cnt[x]||0)+1;
+  for(const [w,x] of sq){const r=sqById(x);if(r)for(const id of r.s.units)if(id)add(id,w+' ('+r.s.name+')')}
+  return{dup:Object.entries(use).filter(([,v])=>v.size>1),sqdup:Object.entries(cnt).filter(([,n])=>n>1).map(([x])=>sqById(x)?.s.name||x),used:new Set(Object.keys(use))};
+}
+function renderPlan(){
+  const P=curPlan(),F=FMT[S.gfmt],T=tabById(F.tab),FT=tabById('gacf');
+  const sqOpt=(t,cur)=>`<option value="">—</option>`+(t?.squads||[]).filter(s=>s.units.some(Boolean)).map(s=>`<option value="${esc(s.id)}" ${s.id===cur?'selected':''}>${esc(s.name)} · ${esc(uname(s.units.find(Boolean)))}</option>`).join('');
+  const U=planUsage(P),free=chars().length-[...U.used].filter(id=>S.byId[id]?.ct===1).length;
+  const leads=S.scout?probTeams(S.scout,F.size).map(t=>t.lead.id):[];
+  $('#gbody').innerHTML=`<div class="filters" style="margin:0 0 12px"><select id="gfmt" aria-label="Format">${Object.entries(FMT).map(([k,f])=>opt(k,f.n,S.gfmt)).join('')}</select>
+    <button class="btn sm" data-act="plclr">Vider le plan</button><span class="mute">${S.scout?'Adversaire : '+esc(S.scout.player.name):'Charge ton adversaire dans l\'onglet « Adversaire » pour préremplir ses chefs.'}</span></div>
+    ${U.dup.length||U.sqdup.length?`<div class="note err" style="margin-bottom:12px"><b>Attention, persos utilisés deux fois :</b><ul style="margin:6px 0 0;padding-left:18px">${U.sqdup.map(n=>`<li>escouade « ${esc(n)} » placée plusieurs fois</li>`).join('')}${U.dup.map(([id,w])=>`<li><b>${esc(uname(id))}</b> : ${[...w].map(esc).join(' · ')}</li>`).join('')}</ul></div>`:`<div class="note" style="margin-bottom:12px">Aucun perso en double. ${free} perso${free>1?'s':''} encore libre${free>1?'s':''}.</div>`}
+    <h3 class="gsec">Défense</h3><p class="count">Les escouades viennent de tes onglets ${esc(T?.name||F.n)} et ${esc(FT?.name||'Flotte GAC')}. Ajuste le nombre d'emplacements par zone selon ta ligue.</p>
+    <div class="zones">${ZONES.map(([z,l])=>{const n=+P.n[z]||0,arr=P.def[z]||[];return `<section class="goal"><div class="gh"><b>${l}</b><label class="mute">emplacements <input type="number" min="0" max="8" value="${n}" data-zone="${z}" class="zn" style="width:60px"></label></div>
+      ${Array.from({length:n},(_,i)=>`<select class="zsel" data-zone="${z}" data-i="${i}" aria-label="${l} ${i+1}">${sqOpt(z==='fleet'?FT:T,arr[i])}</select>`).join('')}</section>`}).join('')}</div>
+    <h3 class="gsec">Contres réservés pour l'attaque</h3>
+    <div class="rows">${P.off.map((o,i)=>{const r=sqById(o.sq),st=ctrStats(o.op,S.gfmt);return `<div class="frow">${mini(o.op)}<div><b>contre ${esc(uname(o.op))}</b>${st.n?` <span class="mute">(carnet ${st.w}-${st.l})</span>`:''}<br><select class="osel" data-i="${i}" aria-label="Mon contre">${sqOpt(T,o.sq)}</select></div><button class="ib" data-act="ploffrm" data-i="${i}" aria-label="Retirer">✕</button></div>`}).join('')||'<p class="mute">Aucun contre réservé.</p>'}</div>
+    <div class="filters" style="margin-top:10px"><input list="dlu" id="pop" placeholder="Chef adverse à contrer" aria-label="Chef adverse">${leads.length?`<select id="popl" aria-label="Ses chefs probables"><option value="">ou un de ses chefs probables…</option>${leads.map(id=>`<option value="${esc(id)}">${esc(uname(id))}</option>`).join('')}</select>`:''}<button class="btn" data-act="ploffadd">Réserver</button></div>`;
+}
+function planTouch(){curPlan().u=Date.now();gacSave()}
+function addReserve(op){if(!op){toast('Choisis le chef adverse.',1);return}const P=curPlan();if(P.off.some(o=>o.op===op)){toast('Un contre est déjà réservé pour ce chef.',1);return}
+  const st=ctrStats(op,S.gfmt),best=st.list.filter(c=>c.res==='W').sort((a,b)=>(+b.ban||0)-(+a.ban||0))[0];
+  const T=tabById(FMT[S.gfmt].tab),guess=best&&T?.squads.find(s=>s.units[0]===best.me[0]);
+  P.off.push({op,sq:guess?.id||''});planTouch()}
+
+function ctrDraft(fmt){const f=$('.ctrf'),n=8;const rd=p=>Array.from({length:n},(_,i)=>{const e=$('#'+p+i);return e&&e.value.trim()?(e.dataset.uid&&uname(e.dataset.uid)===e.value.trim()?e.dataset.uid:idByName(e.value)):''}).filter(Boolean);
+  return{fmt,me:rd('cm'),op:rd('co'),res:document.querySelector('[name=cres]:checked')?.value||'W',ban:$('#cban').value,note:$('#cnote').value,_id:f.dataset.id}}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  switch(b.dataset.act){
+    case 'gtab':S.gtab=b.dataset.k;renderGac();break;
+    case 'scload':{const v=$('#scode');if(v)S.opp.code=v.value.replace(/\D/g,'');saveOpp();loadScout();break}
+    case 'ctrnew':openCtr(null,b.dataset.op?b.dataset.op.split(','):[]);break;
+    case 'ctredit':openCtr(b.dataset.id);break;
+    case 'ctrdel':{const c=S.gac.ctr[b.dataset.id];if(!c||!confirm(`Supprimer ce combat contre ${uname(c.op?.[0])} ?`))break;delete S.gac.ctr[c.id];S.del.ctr[c.id]=Date.now();gacSave();renderCtr();break}
+    case 'ctrsave':saveCtr();break;
+    case 'plres':addReserve(b.dataset.op);S.gtab='plan';renderGac();toast('Contre réservé dans ton plan de manche : choisis ton escouade.');break;
+    case 'plclr':if(confirm('Vider la défense et les contres réservés de ce plan ?')){const P=curPlan();P.def={};P.off=[];planTouch();renderPlan()}break;
+    case 'ploffadd':{const op=$('#popl')?.value||idByName($('#pop')?.value);addReserve(op);renderPlan();break}
+    case 'ploffrm':curPlan().off.splice(+b.dataset.i,1);planTouch();renderPlan();break;
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target,id=t.id;
+  if(id==='gfmt'){S.gfmt=t.value;renderGac();return}
+  if(id==='scode'){S.opp.code=t.value.replace(/\D/g,'');saveOpp();return}
+  if(id==='cf'){S.cf=t.value;renderCtr();return}
+  if(id==='cfmt'){const d=ctrDraft(t.value);openCtr(d._id||null,null,d);$('.ctrf').dataset.id=d._id||'';return}
+  if(id==='csq'){const r=sqById(t.value);if(r)r.s.units.forEach((u,i)=>{const e=$('#cm'+i);if(e){e.value=u?uname(u):'';e.dataset.uid=u||''}});return}
+  if(t.classList.contains('zn')){const P=curPlan();P.n[t.dataset.zone]=Math.max(0,Math.min(8,+t.value||0));planTouch();renderPlan();return}
+  if(t.classList.contains('zsel')){const P=curPlan(),a=P.def[t.dataset.zone]??=[];a[+t.dataset.i]=t.value;planTouch();renderPlan();return}
+  if(t.classList.contains('osel')){curPlan().off[+t.dataset.i].sq=t.value;planTouch();renderPlan();return}
+});
+document.addEventListener('input',e=>{if(e.target.id==='cq'){S.cq=e.target.value;renderCtr();const q=$('#cq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
 
 /* ---------- Vue à recopier dans le jeu ---------- */
 let wake=null;
@@ -1047,7 +1250,7 @@ async function findFile(){
   const j=await(await gfetch(`/drive/v3/files?q=${q}&spaces=drive&orderBy=modifiedTime desc&fields=files(id)`)).json();
   DRIVE.fileId=j.files?.[0]?.id||null;LS.set('drive.file',DRIVE.fileId);return DRIVE.fileId;
 }
-const payload=()=>JSON.stringify({app:'holocron',v:2,upd:Date.now(),settings:{...setKeys(),u:S.set.u||0},favs:S.favs,squads:{tabs:S.sq.tabs},del:S.del,copy:S.copy,hist:S.hist});
+const payload=()=>JSON.stringify({app:'holocron',v:2,upd:Date.now(),settings:{...setKeys(),u:S.set.u||0},favs:S.favs,squads:{tabs:S.sq.tabs},del:S.del,copy:S.copy,gac:S.gac,hist:S.hist});
 async function push(){
   const body=payload();
   if(DRIVE.fileId){await gfetch(`/upload/drive/v3/files/${DRIVE.fileId}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body})}
@@ -1073,7 +1276,7 @@ async function sync(interactive){
     if(rv){applyMerged(mergeData(rv));const n=mergeHist(S.hist,rv.hist);if(n.length!==S.hist.length){S.hist=n;LS.set('history',n)}}
     const after=coreLocal();
     if(rv&&after!==before){render();toast('Synchronisé : les modifications faites sur tes autres appareils ont été récupérées.')}
-    const same=rv&&after===coreOf({favs:rv.favs,tabs:rv.squads?.tabs,set:rv.settings,del:rv.del,copy:rv.copy})&&(rv.hist||[]).length===S.hist.length;
+    const same=rv&&after===coreOf({favs:rv.favs,tabs:rv.squads?.tabs,set:rv.settings,del:rv.del,copy:rv.copy,gac:rv.gac})&&(rv.hist||[]).length===S.hist.length;
     if(same)synced();else await push();
   }catch(e){DRIVE.err=e.message==='auth'?'':e.message;if(interactive&&e.message!=='auth')toast('Synchronisation Google Drive impossible : '+e.message,1)}
   finally{DRIVE.busy=false;driveBadge()}
@@ -1105,7 +1308,7 @@ function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
   document.querySelector('#nav button.on')?.scrollIntoView({block:'nearest',inline:'center'});
   if(!S.roster){$('#main').innerHTML=`<div class="empty"><h2 class="cond" style="color:var(--ink);font-size:28px">Bienvenue dans ton Holocron</h2><p>Clique sur <b>Mettre à jour</b> pour charger ton roster depuis swgoh.gg (code allié ${esc(S.set.ally)}).</p><button class="btn pri" data-act="update">Charger mon roster</button></div>`;return}
-  ({roster:renderRoster,favs:renderFavs,goals:renderGoals,squads:renderSquads,mods:renderMods,dcs:renderDcs,hist:renderHist})[S.view]();
+  ({roster:renderRoster,favs:renderFavs,goals:renderGoals,squads:renderSquads,mods:renderMods,dcs:renderDcs,hist:renderHist,gac:renderGac})[S.view]();
 }
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b){S.view=b.dataset.view;render()}});
 $('#bUpd').addEventListener('click',()=>{if(DRIVE.on)sync(!tokOk());update()});
@@ -1194,6 +1397,7 @@ document.addEventListener('click',async e=>{
 (async()=>{
   if(!SNAP){SNAP=snapOf();LS.set('snap',SNAP)}
   const c=await idbGet('catalog');if(c)applyCatalog(c);
+  idbGet('scout').then(x=>{if(x){S.scout=x;S.oppR??=x}});
   const r=await idbGet('roster');
   if(r){S.roster=r;index()}
   render();
