@@ -150,8 +150,8 @@ if ALLY:
                 if a.get("abilityId"):
                     ab = AB.get(a["abilityId"], {})
                     icon = tex(a.get("scopeIcon"))
-                    target = thumb2name.get(icon) or next((tagname[t] for t in reversed(a.get("tag", [])) if t in tagname), "") or (a.get("tag") or [""])[-1].title()
-                    aff.append({"k": "a", "icon": icon, "target": target, "txt": clean(L.get(ab.get("descKey", ""), "")),
+                    target = thumb2name.get(icon) or next((tagname[t] for t in reversed(a.get("tag", [])) if t in tagname), "") or {"lightside": "Light Side", "darkside": "Dark Side"}.get((a.get("tag") or [""])[-1], (a.get("tag") or [""])[-1].title())
+                    aff.append({"k": "a", "icon": icon, "target": target, "txt": clean(L.get(ab.get("descKey", ""), "")).replace("{0}", target),
                                 "relic": a.get("requiredRelicTier", 0)})
                 else:
                     aff.append({"k": "s", "stat": a.get("statType"), "v": int(a.get("statValue") or 0)})

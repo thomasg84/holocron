@@ -199,6 +199,18 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 </style>
 
 <style>
+.dset{margin-bottom:18px}
+.dset h3{display:flex;gap:10px;align-items:center;margin:0 0 8px;font-size:19px;flex-wrap:wrap}.dset h3 img{width:36px;height:36px}.dset h3 small{font:400 13px Barlow,sans-serif}
+.dlist{display:grid;gap:6px}
+.dc2{background:var(--pan);border:1px solid var(--line);border-radius:10px}
+.dc2 summary{display:flex;gap:10px;align-items:center;padding:8px 10px;cursor:pointer;list-style:none}
+.dc2 summary::-webkit-details-marker{display:none}
+.dlv{flex:none;width:30px;height:30px;border-radius:8px;background:var(--gold);color:#1a1400;display:grid;place-items:center;font:700 16px "Barlow Condensed",sans-serif}
+.dab{display:flex;flex-wrap:wrap;gap:6px 12px;flex:1}
+.dai{display:inline-flex;gap:6px;align-items:center;font-size:13px}.dai img{width:28px;height:28px;border-radius:50%;background:#0d1424}
+.dbody{padding:0 12px 12px;display:grid;gap:10px}
+.dfx{display:flex;gap:10px;align-items:flex-start}.dfx img{width:36px;height:36px;border-radius:50%;flex:none;background:#0d1424}.dfx p{margin:2px 0 0;font-size:14px;white-space:pre-line;color:#c9d2e3}
+.dbody pre{white-space:pre-wrap;font-size:11px;max-height:200px;overflow:auto;background:#0d1424;padding:8px;border-radius:8px}
 .dcl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
 .dc{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px;align-content:start}
 .dc header{display:flex;gap:10px;align-items:center}.dc header img{width:44px;height:44px}
@@ -287,7 +299,7 @@ function normalize(j){
   for(const m of j.mods||[])(mods[m.character]??=[]).push({slot:m.slot,set:m.set,rar:m.rarity,lvl:m.level,tier:m.tier,pri:[m.primary_stat?.name,m.primary_stat?.display_value],sec:(m.secondary_stats||[]).map(s=>[s.name,s.display_value,s.roll])});
   const units=j.units.map(x=>x.data).map(u=>({
     id:u.base_id,name:u.name,ct:u.combat_type,stars:u.rarity,lvl:u.level,gear:u.gear_level,
-    relic:u.gear_level>=13&&u.relic_tier>=2?u.relic_tier-2:null,gp:u.power,gl:!!u.is_galactic_legend,ult:!!u.has_ultimate,
+    relic:u.gear_level>=13&&u.relic_tier>=2?u.relic_tier-2:null,era:u.era_level||0,gp:u.power,gl:!!u.is_galactic_legend,ult:!!u.has_ultimate,
     z:(u.zeta_abilities||[]).length,o:(u.omicron_abilities||[]).length,
     ab:(u.ability_data||[]).map(a=>({n:a.name,t:a.ability_tier,m:a.tier_max,z:a.is_zeta,zl:a.has_zeta_learned,o:a.is_omicron,ol:a.has_omicron_learned})),
     st:u.stats||{},mods:(mods[u.base_id]||[]).sort((a,b)=>a.slot-b.slot)
@@ -466,7 +478,7 @@ function squadHtml(T,s){
     <span class="sqgp">${kfmt(gp)} PG</span>
     <button class="ib" data-act="order" aria-label="Ordre des tours" title="Ordre des tours">⚡</button><button class="ib" data-act="squp" aria-label="Monter">↑</button><button class="ib" data-act="sqdown" aria-label="Descendre">↓</button><button class="ib" data-act="sqdel" aria-label="Supprimer">✕</button></header>
     <div class="slots ${T.kind==='fleet'?'fleet':''}" style="--n:${T.kind==='fleet'?4:T.size}">${s.units.map((id,j)=>slotHtml(id,j,T)).join('')}</div>
-    ${T.kind!=='fleet'&&S.roster?.dcs?.length?`<select class="sqdc" data-field="dc" aria-label="Datacron"><option value="">Datacron : aucun</option>${dcs().sort((a,b)=>b.lvl-a.lvl).map(x=>`<option value="${esc(x.id)}" ${x.id===s.dc?'selected':''}>${esc(dcLabel(x))}</option>`).join('')}</select>`:''}
+    ${T.kind!=='fleet'&&dcs().length?`<select class="sqdc" data-field="dc" aria-label="Datacron"><option value="">Datacron : aucun</option>${dcs().sort((a,b)=>b.lvl-a.lvl).map(x=>`<option value="${esc(x.id)}" ${x.id===s.dc?'selected':''}>${esc(dcLabel(x))}</option>`).join('')}</select>`:''}
     <input class="sqnote" data-field="note" value="${esc(s.note||'')}" placeholder="Notes : contre quoi, ordre, mods à revoir…" aria-label="Notes"></article>`;
 }
 const slotLbl=(T,j)=>T?.kind==='fleet'?(j===0?'Amiral':j<=3?'Départ':'Renfort'):(j===0?'Chef':'');
@@ -692,33 +704,40 @@ async function loadCatalog(){
 function allCats(list){const s=new Set();for(const u of list)for(const c of META[u.id]?.cats||[])if(!GENERIC.has(c))s.add(c);return[...s].sort((a,b)=>a.localeCompare(b,'fr'))}
 
 /* ---------- Datacrons ---------- */
-const STATN={1:'Santé',5:'Vitesse',6:'Dégâts physiques',7:'Dégâts spéciaux',8:'Armure',9:'Résistance',14:'Chances crit. phys.',15:'Chances crit. spé.',16:'Dégâts critiques',17:'Pouvoir',18:'Ténacité',28:'Protection',39:'Évitement crit. phys.',40:'Évitement crit. spé.',41:'Attaque',42:'Défense',48:'Attaque %',49:'Défense %',53:'Chances crit. %',55:'Santé %',56:'Protection %'};
-const PCT=new Set([8,9,14,15,16,17,18,39,40,48,49,53,55,56]);
-const cleanTxt=s=>String(s??'').replace(/\[[^\]]*\]/g,'').replace(/<[^>]*>/g,'').replace(/\\n/g,' ').trim();
-function dcVal(t,v){if(v==null)return '';let n=+v;if(Math.abs(n)>=1e5)n=n/1e8;return PCT.has(+t)?(Math.round(n*1000)/10).toLocaleString('fr-FR')+' %':(Math.round(n*100)/100).toLocaleString('fr-FR')}
-function dcInfo(d,i){
-  const tiers=Array.isArray(d.tiers)?d.tiers:Array.isArray(d.affixes)?d.affixes:Array.isArray(d.affix)?d.affix:[];
-  const eff=tiers.map((t,k)=>({k:k+1,target:cleanTxt(t.scope_target_name||t.target_name||t.scope_identifier||''),txt:cleanTxt(t.ability_description||t.description||t.ability_name||''),stat:t.stat_type!=null?(STATN[t.stat_type]||'Stat '+t.stat_type)+' +'+dcVal(t.stat_type,t.stat_value):''}));
-  const stats=Array.isArray(d.stats)?d.stats.map(s=>(STATN[s.stat_type??s.unit_stat_id]||s.name||'Stat')+' +'+dcVal(s.stat_type??s.unit_stat_id,s.stat_value??s.value)):[];
-  return{id:String(d.id??i),name:cleanTxt(d.name||d.template_name||'')||('Datacron'+(d.set_id!=null?' – set '+d.set_id:'')),lvl:tiers.length||d.tier||d.level||0,set:d.set_id,img:typeof d.image_url==='string'&&d.image_url.startsWith('https://')?d.image_url:'',eff,stats,raw:d};
+const STATN={1:'Santé',5:'Vitesse',6:'Dégâts physiques',7:'Dégâts spéciaux',8:'Armure',9:'Résistance',14:'Chances crit. phys.',15:'Chances crit. spé.',16:'Dégâts critiques',17:'Pouvoir',18:'Ténacité',28:'Protection',39:'Évitement crit. phys.',40:'Évitement crit. spé.',41:'Attaque',42:'Défense',48:'Attaque',49:'Défense',52:'Précision',53:'Chances crit.',54:'Évitement crit.',55:'Santé',56:'Protection',61:'Pénétration armure'};
+const PCT=new Set([8,9,14,15,16,17,18,39,40,48,49,52,53,54,55,56]);
+const cleanTxt=s=>String(s??'').replace(/\[[^\]]*\]/g,'').replace(/<[^>]*>/g,'').replace(/\\n/g,'\n').trim();
+const TEX=t=>t?'https://game-assets.swgoh.gg/textures/tex.'+t+'.png':'';
+const statTxt=(t,v)=>(STATN[t]||'Stat '+t)+' +'+(PCT.has(+t)?(Math.round(v/1e4)/100).toLocaleString('fr-FR')+' %':(Math.round(v/1e6)/100).toLocaleString('fr-FR'));
+let DCDATA=null;
+async function loadDcData(){
+  const code=(S.set.ally||'').replace(/\D/g,'');if(!code)return;
+  try{const r=await fetch(`data/datacrons-${code}.json`,{cache:'no-cache'});if(r.ok){DCDATA=await r.json();if(S.view==='dcs'||S.view==='squads')render()}}catch(e){}
 }
-const dcs=()=>(S.roster?.dcs||[]).map(dcInfo);
-function dcLabel(x){const main=x.eff.filter(e=>e.target).slice(-1)[0];return `${x.name} · niv. ${x.lvl}${main?' · '+main.target:''}`}
+function dcs(){
+  if(DCDATA?.datacrons?.length)return DCDATA.datacrons.map(d=>({...d,abil:d.aff.filter(a=>a.k==='a'),stats:d.aff.filter(a=>a.k==='s')}));
+  return(S.roster?.dcs||[]).map((d,i)=>({id:String(d.id??i),set:d.set_id,setName:cleanTxt(d.name||''),icon:'',lvl:(d.tiers||[]).length||d.tier||0,abil:[],stats:[],raw:d}));
+}
+function dcLabel(x){const m=x.abil.slice(-1)[0];return `Set ${x.set??'?'} · niv. ${x.lvl}${m?' · '+m.target:''}`}
 function renderDcs(){
   const L0=dcs();
-  if(!S.roster?.dcs){$('#main').innerHTML='<div class="empty">Clique sur <b>Mettre à jour</b> pour charger tes datacrons.</div>';return}
+  if(!L0.length){$('#main').innerHTML='<div class="empty">Aucun datacron trouvé pour l\'instant. Ils sont lus chaque nuit dans les données du jeu.</div>';return}
   const q=(S.dcq||'').toLowerCase();
-  const L=L0.filter(x=>!q||(x.name+' '+x.eff.map(e=>e.target+' '+e.txt).join(' ')).toLowerCase().includes(q)).sort((a,b)=>b.lvl-a.lvl||(b.set??0)-(a.set??0));
+  const L=L0.filter(x=>!q||(x.setName+' '+x.abil.map(a=>a.target+' '+a.txt).join(' ')).toLowerCase().includes(q));
   const used={};for(const t of S.sq.tabs)for(const s of t.squads)if(s.dc)(used[s.dc]??=[]).push(t.name+' – '+s.name);
+  const sets=[...new Set(L.map(x=>x.set))].sort((a,b)=>(b??0)-(a??0));
   $('#main').innerHTML=`<div class="filters"><input type="search" id="dcq" placeholder="Chercher une cible (faction, perso) ou un effet…" value="${esc(S.dcq||'')}" aria-label="Recherche datacrons"></div>
-  <p class="count">${L.length} datacron${L.length>1?'s':''} sur ${L0.length}. Associe-les à tes escouades depuis l'onglet Escouades.</p>
-  <div class="dcl">${L.map(x=>`<article class="dc">
-    <header>${x.img?`<img alt="" src="${esc(x.img)}" onerror="this.remove()">`:'<span class="dci">◆</span>'}<div><b>${esc(x.name)}</b><div class="mute">Niveau ${x.lvl}${x.set!=null?' · set '+esc(x.set):''}</div></div></header>
-    ${x.stats.length?`<div class="tags">${x.stats.map(s=>`<span class="tag">${esc(s)}</span>`).join('')}</div>`:''}
-    <ol class="dce">${x.eff.map(e=>`<li><span class="mute">${e.k}.</span> ${e.target?`<b>${esc(e.target)}</b> `:''}${esc(e.txt||e.stat)}</li>`).join('')}</ol>
-    ${used[x.id]?`<div class="tags">${used[x.id].map(u=>`<span class="tag">${esc(u)}</span>`).join('')}</div>`:''}
-    <details><summary>Données brutes</summary><pre>${esc(JSON.stringify(x.raw,null,1).slice(0,4000))}</pre></details>
-  </article>`).join('')||'<div class="empty">Aucun datacron trouvé.</div>'}</div>`;
+  <p class="count">${L.length} datacron${L.length>1?'s':''} sur ${L0.length}${DCDATA?` · lus dans le jeu le ${new Date(DCDATA.updated).toLocaleDateString('fr-FR')}`:''}. Touche un datacron pour voir le détail de ses effets.</p>
+  ${sets.map(sid=>{const g=L.filter(x=>x.set===sid).sort((a,b)=>b.lvl-a.lvl),f=g[0],exp=f.exp?new Date(f.exp):null;return `<section class="dset">
+    <h3>${f.icon?`<img alt="" src="${esc(TEX(f.icon))}" onerror="this.remove()">`:''}<span>Set ${esc(sid??'?')}${f.setName?' · '+esc(f.setName):''}</span><small class="mute">${g.length} datacron${g.length>1?'s':''}${exp?` · ${exp<new Date()?'expiré':'expire le '+exp.toLocaleDateString('fr-FR')}`:''}</small></h3>
+    <div class="dlist">${g.map(x=>`<details class="dc2"><summary>
+      <span class="dlv">${x.lvl}</span>
+      <span class="dab">${x.abil.map(a=>`<span class="dai" title="${esc(a.target)}"><img alt="" src="${esc(TEX(a.icon))}" onerror="this.style.visibility='hidden'"><b>${esc(a.target)}</b></span>`).join('')||'<span class="mute">Statistiques seules</span>'}</span>
+      ${used[x.id]?`<span class="tag">${esc(used[x.id][0])}${used[x.id].length>1?' +'+(used[x.id].length-1):''}</span>`:''}
+    </summary>
+    <div class="dbody">${x.stats.length?`<div class="tags">${x.stats.map(s=>`<span class="tag">${esc(statTxt(s.stat,s.v))}</span>`).join('')}</div>`:''}
+    ${x.abil.map(a=>`<div class="dfx"><img alt="" src="${esc(TEX(a.icon))}" onerror="this.style.visibility='hidden'"><div><b>${esc(a.target)}</b>${a.relic>1?` <small class="mute">(R${a.relic-2}+)</small>`:''}<p>${esc(String(a.txt||'').replace('{0}',a.target))}</p></div></div>`).join('')}
+    ${x.raw?`<pre>${esc(JSON.stringify(x.raw,null,1).slice(0,3000))}</pre>`:''}</div></details>`).join('')}</div></section>`}).join('')}`;
 }
 
 /* ---------- Vue d'ensemble des mods ---------- */
@@ -747,41 +766,41 @@ function modOverviewHtml(){
   </section>`;
 }
 
-/* ---------- Objectifs (GL et vaisseaux amiraux) ---------- */
-const GOALS=[
-  {id:'GLMANDOGROGU',name:'The Mandalorian and Grogu',type:'Galactic Legend',src:'Prérequis du Journey Guide (swgoh.gg / Capital Games)',
-   sets:[[['THEMANDALORIAN',10],['R5D4',9],['GREEFKARGA',7],['RACCOON',6]],[['IG11',9],['CARSONTEVA',7],['RANGERZEB',7],['BISHOP',7]],[['BOBAFETTSCION',9],['JEDIKNIGHTLUKE',8],['GOPHERANTS',7],['THEMANDALORIANBESKARARMOR',10]],[['B1MERCDROID',7],['ADELPHIRANGER',7],['IG12',10],['REMNANTSNOWCOMMANDER',8]]]},
-  {id:'CAPITALEXECUTOR',name:'Executor',type:'Vaisseau amiral',src:'Capital Games / swgohevents.com',
-   sets:[[['VADER',7],['ADMIRALPIETT',8],['BOBAFETT',8],['TIEFIGHTERPILOT',5],['BOSSK',5],['IG88',5],['DENGAR',5]]],
-   ships:[['RAZORCREST',5],['SLAVE1',4],['IG2000',4],['HOUNDSTOOTH',4],['TIEADVANCED',4],['TIEBOMBERIMPERIAL',4],['TIEFIGHTERIMPERIAL',4]]},
-  {id:'CAPITALPROFUNDITY',name:'Profundity',type:'Vaisseau amiral',src:'swgohevents.com',
-   sets:[[['ADMIRALRADDUS',9],['CASSIANANDOR',8],['DASHRENDAR',7],['MONMOTHMA',5],['BISTAN',5],['JYNERSO',5],['HERASYNDULLAS3',5]]],shipsNote:'Les vaisseaux des paliers ne sont pas listés ici.'},
-  {id:'CAPITALLEVIATHAN',name:'Leviathan',type:'Vaisseau amiral',src:'Capital Games (Road Ahead juillet 2023)',
-   sets:[[['DARTHREVAN',9],['DARTHMALAK',9],['SITHTROOPER',7],['FOSITHTROOPER',7],['MAUL',7],['HK47',7],['BASTILASHAN',7],['SITHASSASSIN',5],['50RT',5]]],
-   ships:[['FURYCLASSINTERCEPTOR',4],['SITHSUPREMACYCLASS',4],['TIEDAGGER',4],['SITHBOMBER',4],['SITHINFILTRATOR',4],['SITHFIGHTER',4],['EBONHAWK',4]]}
-];
+/* ---------- Objectifs (Journey Guide, lu chaque nuit dans le jeu) ---------- */
+let JOURNEY=null;
+async function loadJourney(){try{const r=await fetch('data/journey.json',{cache:'no-cache'});if(r.ok){JOURNEY=await r.json();if(S.view==='goals')render()}}catch(e){}}
+const FALLBACK_GOALS=[{id:'GLMANDOGROGU',name:'The Mandalorian and Grogu',gl:true,quests:[{name:'',reqs:[['THEMANDALORIAN','R',10],['R5D4','R',9],['GREEFKARGA','R',7],['RACCOON','R',6],['IG11','R',9],['CARSONTEVA','R',7],['RANGERZEB','R',7],['BISHOP','R',7],['BOBAFETTSCION','R',9],['JEDIKNIGHTLUKE','R',8],['GOPHERANTS','R',7],['THEMANDALORIANBESKARARMOR','R',10],['B1MERCDROID','R',7],['ADELPHIRANGER','R',7],['IG12','R',10],['REMNANTSNOWCOMMANDER','R',8]]}]}];
+const goalsList=()=>JOURNEY?.units?.length?JOURNEY.units:FALLBACK_GOALS;
 const unitName=id=>S.byId[id]?.name||META[id]?.name||id;
+const reqLbl=(k,v)=>k==='R'?'R'+v:k==='G'?'G'+v:k==='S'?v+'★':k==='E'?"niv. d'ère "+v:'niv. '+v;
+function reqCheck(u,k,v){
+  if(!u)return{ok:false,p:0};
+  const cur=k==='R'?lvlScore(u):k==='G'?u.gear:k==='S'?u.stars:k==='E'?(u.era||(u.relic!=null&&u.relic>=7?99:0)):u.lvl, tg=k==='R'?13+v:v;
+  return{ok:cur>=tg,p:Math.min(1,cur/tg)};
+}
 function goalState(g){
-  const reqs=g.sets.flat().map(([id,r])=>{const u=S.byId[id],cur=u?lvlScore(u):0,tg=13+r;return{id,r,u,ok:!!u&&cur>=tg,p:Math.min(1,cur/tg)}});
-  const sh=(g.ships||[]).map(([id,st])=>{const u=S.byId[id];return{id,st,u,ok:!!u&&u.stars>=7,entry:!!u&&u.stars>=st,p:u?Math.min(1,u.stars/7):0}});
-  const all=[...reqs,...sh];
-  const owned=!!S.byId[g.id];return{reqs,sh,owned,done:reqs.filter(x=>x.ok).length,pct:owned?100:Math.round(all.reduce((a,x)=>a+x.p,0)/Math.max(1,all.length)*100),entry:reqs.every(x=>x.ok)&&sh.every(x=>x.entry)};
+  const quests=g.quests.map(q=>({name:q.name,reqs:q.reqs.map(([id,k,v])=>{const u=S.byId[id];return{id,k,v,u,...reqCheck(u,k,v)}})}));
+  const all=quests.flatMap(q=>q.reqs),owned=!!S.byId[g.id];
+  return{quests,owned,done:all.filter(x=>x.ok).length,total:all.length,pct:Math.round(all.reduce((a,x)=>a+x.p,0)/Math.max(1,all.length)*100),entry:all.every(x=>x.ok)};
 }
 function renderGoals(){
-  $('#main').innerHTML=`<p class="count">Prérequis officiels pour débloquer les Galactic Legends et vaisseaux amiraux qui te manquent. Ceux que tu as déjà débloqués sont repliés en bas de la liste.</p>
-  <div class="goals">${[...GOALS].sort((a,b)=>(!!S.byId[a.id])-(!!S.byId[b.id])).map(g=>{const s=goalState(g),gu={id:g.id,name:g.name,gl:g.type==='Galactic Legend',ct:META[g.id]?.ship?2:1,gear:0,relic:null};return `<article class="goal ${s.owned?'own':''}" data-goal="${esc(g.id)}">
-    <header><span class="por ${META[g.id]?.al||'N'} ${gu.gl?'gl':''}" style="display:block;margin:0"><img alt="" src="${IMG(g.id)}" onerror="this.style.visibility='hidden'"></span>
-    <div style="flex:1"><h3>${esc(g.name)}</h3><div class="mute">${esc(g.type)} · ${s.owned?'<b style="color:var(--ok)">Débloqué ✓</b>':s.entry?'<b style="color:var(--ok)">Événement accessible</b>':`${s.done}/${s.reqs.length} persos prêts`}</div>
+  const scope=S.goalScope||'main';
+  let G=goalsList().filter(g=>!S.byId[g.id]);
+  if(scope==='main')G=G.filter(g=>g.gl||g.cap);
+  G=G.map(g=>({g,s:goalState(g)})).sort((a,b)=>(b.g.gl-a.g.gl)||(b.s.pct-a.s.pct));
+  $('#main').innerHTML=`<div class="filters"><select id="gscope" aria-label="Portée">${opt('main','Galactic Legends et vaisseaux amiraux',scope)+opt('all','Tout le Journey Guide',scope)}</select></div>
+  <p class="count">${G.length} objectif${G.length>1?'s':''} à débloquer. ${JOURNEY?`Prérequis lus dans le jeu le ${new Date(JOURNEY.updated).toLocaleDateString('fr-FR')} : les nouveaux apparaissent tout seuls dès leur publication.`:'Liste de secours (catalogue du jeu indisponible).'}</p>
+  <div class="goals">${G.map(({g,s})=>`<article class="goal" data-goal="${esc(g.id)}">
+    <header><span class="por ${META[g.id]?.al||'N'} ${g.gl?'gl':''}" style="display:block;margin:0"><img alt="" src="${IMG(g.id)}" onerror="this.style.visibility='hidden'"></span>
+    <div style="flex:1"><h3>${esc(g.name)}</h3><div class="mute">${g.gl?'Galactic Legend':g.cap?'Vaisseau amiral':g.ship?'Vaisseau':'Journey Guide'} · ${s.entry?'<b style="color:var(--ok)">Événement accessible</b>':`${s.done}/${s.total} prérequis remplis`}</div>
     <div class="bar ${s.pct>=100?'done':''}"><i style="width:${s.pct}%"></i></div></div><b class="gp2">${s.pct} %</b></header>
-    ${s.owned?'':`<div class="rq">${s.reqs.map(x=>`<div class="rqi ${x.ok?'ok':''}" ${x.u?`data-id="${esc(x.id)}"`:''}>${x.u?por(x.u,'open'):`<span class="por ${META[x.id]?.al||'N'}" style="display:block;opacity:.45"><img alt="" src="${IMG(x.id)}" onerror="this.style.visibility='hidden'"></span>`}<div class="nm">${esc(unitName(x.id))}</div><div class="why">${x.u?esc(lvlLabel(x.u)):'non débloqué'} → R${x.r} ${x.ok?'✓':''}</div></div>`).join('')}</div>
-    ${s.sh.length?`<h4>Vaisseaux (accès à l'étoile indiquée, 7★ pour terminer)</h4><div class="rq">${s.sh.map(x=>`<div class="rqi ${x.ok?'ok':''}"><span class="por ${META[x.id]?.al||'N'}" style="display:block;${x.u?'':'opacity:.45'}"><img alt="" src="${IMG(x.id)}" onerror="this.style.visibility='hidden'"></span><div class="nm">${esc(unitName(x.id))}</div><div class="why">${x.u?x.u.stars+'★':'non débloqué'} → ${x.st}★ / 7★ ${x.ok?'✓':''}</div></div>`).join('')}</div>`:''}
-    ${g.shipsNote?`<p class="mute" style="font-size:13px">${esc(g.shipsNote)}</p>`:''}
-    <div class="gact"><button class="btn sm" data-act="goalfav" data-goal="${esc(g.id)}">Ajouter les persos manquants aux favoris</button><span class="mute" style="font-size:12px">Source : ${esc(g.src)}</span></div>`}
-  </article>`}).join('')}</div>`;
+    ${s.quests.map(q=>`${s.quests.length>1&&q.name?`<h4>${esc(q.name)}</h4>`:''}<div class="rq">${q.reqs.map(x=>`<div class="rqi ${x.ok?'ok':''}" ${x.u?`data-id="${esc(x.id)}"`:''}>${x.u?por(x.u,'open'):`<span class="por ${META[x.id]?.al||'N'}" style="display:block;opacity:.45"><img alt="" src="${IMG(x.id)}" onerror="this.style.visibility='hidden'"></span>`}<div class="nm">${esc(unitName(x.id))}</div><div class="why">${x.u?esc(x.u.ct===2?x.u.stars+'★':lvlLabel(x.u)):'non débloqué'} → ${esc(reqLbl(x.k,x.v))} ${x.ok?'✓':''}</div></div>`).join('')}</div>`).join('')}
+    <div class="gact"><button class="btn sm" data-act="goalfav" data-goal="${esc(g.id)}">Ajouter les persos manquants aux favoris</button></div>
+  </article>`).join('')||'<div class="empty">Tout est débloqué dans cette catégorie. Bravo !</div>'}</div>`;
 }
 function goalToFavs(gid){
-  const g=GOALS.find(x=>x.id===gid);if(!g)return;let n=0;
-  for(const x of goalState(g).reqs){if(x.ok||!x.u)continue;const t='R'+x.r,f=S.favs[x.id];
+  const g=goalsList().find(x=>x.id===gid);if(!g)return;let n=0;
+  for(const x of goalState(g).quests.flatMap(q=>q.reqs)){if(x.ok||!x.u||x.u.ct!==1||!['R','G'].includes(x.k))continue;const t=x.k==='R'?'R'+x.v:'G'+x.v,f=S.favs[x.id];
     if(!f){S.favs[x.id]={p:1,t,n:'Prérequis '+g.name,at:Date.now()};n++}
     else if(tgtScore(f.t)<tgtScore(t)){f.t=t;f.p=Math.min(f.p,1);f.n=f.n||'Prérequis '+g.name;n++}}
   save.favs();toast(n?`${n} perso${n>1?'s':''} ajouté${n>1?'s':''} ou mis à jour dans tes favoris (priorité haute).`:'Rien à ajouter : les persos débloqués sont déjà à jour dans tes favoris.');
@@ -902,6 +921,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const t=e.target,id=t.id;
   const map={fal:'al',frole:'role',fcat:'cat',flvl:'lvl',fsort:'sort'};
+  if(id==='gscope'){S.goalScope=t.value;renderGoals();return}
   if(id==='fkind'){S.f={...S.f,kind:t.value,cat:'',role:'',lvl:''};renderRoster();return}
   if(map[id]){S.f[map[id]]=t.value;drawGrid();return}
   if(id==='ffav'){S.f.fav=t.checked;drawGrid();return}
@@ -911,7 +931,7 @@ document.addEventListener('change',e=>{
   if(id==='mspd'||id==='msec'||id==='mscope'){S.set[{mspd:'modSpd',msec:'modSec',mscope:'modScope'}[id]]=id==='mscope'?t.value:+t.value;save.set();renderMods();return}
   if(id==='oppcode'){S.opp.code=t.value.replace(/\D/g,'');saveOpp();return}
   if(id==='bme'||id==='bopp'){S.opp[id==='bme'?'bMe':'bOpp']=+t.value||0;saveOpp();renderOrder();return}
-  if(id==='sally'){S.set.ally=t.value.replace(/\D/g,'');save.set();renderHead();return}
+  if(id==='sally'){S.set.ally=t.value.replace(/\D/g,'');save.set();renderHead();DCDATA=null;loadDcData();return}
   const did=$('#dlg').dataset.id;
   if(did&&['dfav','dprio','dtgt','dnote'].includes(id)){
     if(id==='dfav')setFav(did,t.checked);
@@ -968,7 +988,7 @@ document.addEventListener('click',async e=>{
   const r=await idbGet('roster');
   if(r){S.roster=r;index()}
   render();
-  loadCatalog();
+  loadCatalog();loadJourney();loadDcData();
   if(DRIVE.on&&tokOk())sync(false);
 })();
 }
