@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 2 36 11v18L20 38 4 29V11z' fill='%231d2a45' stroke='%23f5c542' stroke-width='2'/%3E%3Cpath d='M20 10 28 15v10l-8 5-8-5V15z' fill='%23f5c542'/%3E%3C/svg%3E">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0a0f1a;--pan:#121a2b;--pan2:#18233a;--line:#24324d;--ink:#e8edf6;--mute:#8c99b0;--gold:#f5c542;--ls:#4aa3ff;--ds:#ff4d5e;--ns:#b9b9c9;--z:#b07cff;--o:#35d0c4;--ok:#5ad38a}
 *{box-sizing:border-box;min-width:0}
@@ -48,6 +48,7 @@ nav.tabs button.on{color:var(--ink);border-color:var(--gold)}
 .note.err{border-left-color:var(--ds)}
 </style>
 <header class="top">
+  <div class="sync" id="sync" hidden></div>
   <div class="hrow">
     <div class="brand">
       <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 11v18L20 38 4 29V11z" fill="#1d2a45" stroke="#f5c542" stroke-width="2"/><path d="M20 10 28 15v10l-8 5-8-5V15z" fill="#f5c542" opacity=".85"/></svg>
@@ -237,6 +238,59 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 .slots.fleet{--n:4}
 .sqdc{width:100%;margin-top:8px;font-size:14px}
 </style>
+
+<style>
+/* ---------- Ambiance Star Wars : ciel étoilé, hologrammes, sabres ---------- */
+:root{--holo:#5cc8ff;--saber-l:#4aa3ff;--saber-d:#ff3b4f}
+body{background:
+  radial-gradient(1px 1px at 12% 18%,#fff9 50%,transparent 51%),radial-gradient(1px 1px at 73% 9%,#fff7 50%,transparent 51%),
+  radial-gradient(1.5px 1.5px at 41% 63%,#fffb 50%,transparent 51%),radial-gradient(1px 1px at 86% 47%,#fff6 50%,transparent 51%),
+  radial-gradient(1px 1px at 27% 82%,#fff8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 64% 31%,#cfe6ff 50%,transparent 51%),
+  radial-gradient(1px 1px at 93% 88%,#fff7 50%,transparent 51%),radial-gradient(1px 1px at 5% 55%,#fff6 50%,transparent 51%),
+  radial-gradient(ellipse 80% 50% at 85% -10%,#1b2f5a66,transparent 70%),radial-gradient(ellipse 60% 40% at -10% 40%,#3a1b4a40,transparent 70%),
+  var(--bg);background-size:420px 420px,380px 380px,520px 520px,300px 300px,460px 460px,610px 610px,350px 350px,270px 270px,100% 100%,100% 100%,auto;background-attachment:fixed}
+header.top{position:relative;background:linear-gradient(180deg,#0f1a33ee,#0a0f1aee);border-bottom:0;box-shadow:0 1px 0 #24324d,0 2px 18px #5cc8ff14}
+header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--holo) 20%,var(--gold) 50%,var(--holo) 80%,transparent);opacity:.55}
+.brand h1{font-family:Orbitron,"Barlow Condensed",sans-serif;font-weight:800;letter-spacing:.06em;font-size:26px;background:linear-gradient(180deg,#fff,#f5c542);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 18px #f5c54233}
+.brand svg{filter:drop-shadow(0 0 6px #f5c54266)}
+.sync{position:absolute;top:8px;right:14px;font:600 12px Orbitron,sans-serif;letter-spacing:.04em;color:var(--mute);background:#0d1424cc;border:1px solid #24324d;border-radius:20px;padding:3px 10px}
+.hrow{padding-top:20px}
+.kpi b{font-family:Orbitron,"Barlow Condensed",sans-serif;font-weight:600;font-size:20px;letter-spacing:.02em}
+/* boutons biseautés façon console d'astronef */
+.btn{border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);background:linear-gradient(180deg,#1d2a45,#141e33);border-color:#2e4166;transition:filter .15s}
+.btn:hover{filter:brightness(1.2)}
+.btn.pri{background:linear-gradient(180deg,#ffd666,#e0a92a);box-shadow:inset 0 0 0 1px #fff4,0 0 14px #f5c54255}
+.btn.sm{clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+/* onglet actif : lame de sabre laser */
+nav.tabs button{border-bottom:0;position:relative}
+nav.tabs button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:2px;height:3px;border-radius:3px;background:#f2fbff;box-shadow:0 0 4px 1px var(--saber-l),0 0 12px 3px #4aa3ff99}
+nav.tabs button.on::before{content:"";position:absolute;left:4px;bottom:1px;width:8px;height:5px;border-radius:1px;background:linear-gradient(90deg,#8b97ad,#cfd6e2)}
+/* blocs holographiques avec coins de visée */
+.squad,.goal,.chart,.dc2,.frow,.note,.dset h3+.dlist .dc2[open]{--c:#5cc8ff88;background-image:
+  linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),
+  linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),
+  linear-gradient(180deg,#17223a,#111a2b);
+  background-size:14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px,100% 100%;
+  background-position:0 0,0 0,100% 0,100% 0,0 100%,0 100%,100% 100%,100% 100%,0 0;background-repeat:no-repeat}
+.goal,.chart,.squad{box-shadow:0 0 0 1px #5cc8ff14,0 8px 24px #0006}
+.card{background:linear-gradient(180deg,#16213a,#101828);box-shadow:inset 0 1px 0 #ffffff0d}
+.card:hover{box-shadow:inset 0 1px 0 #ffffff0d,0 0 0 1px #5cc8ff55,0 0 16px #5cc8ff22}
+.por.L{box-shadow:0 0 10px #4aa3ff44}.por.D{box-shadow:0 0 10px #ff4d5e44}
+.por.gl{box-shadow:0 0 0 2px var(--gold),0 0 16px #f5c54288}
+/* titres de section avec marqueur holographique */
+.db h3,.goal h3,.chart h3,.mgrp h3,.dset h3>span{font-family:"Barlow Condensed",sans-serif;letter-spacing:.03em}
+.chart h3::before,.mgrp h3::before,.db h3::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;vertical-align:2px;transform:rotate(45deg);background:var(--holo);box-shadow:0 0 8px var(--holo)}
+.sqtabs button{border-radius:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.sqtabs button.on{box-shadow:0 0 12px #f5c54255}
+.prio,.lv,.dlv{clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);border-radius:0}
+.bar{background:#0a1220;box-shadow:inset 0 0 0 1px #24324d}.bar i{background:linear-gradient(90deg,#e0a92a,#ffe27a);box-shadow:0 0 8px #f5c54277}
+.bar.done i{background:linear-gradient(90deg,#2fae68,#7cf0b0)}
+dialog{background:linear-gradient(180deg,#141f36,#0f1729);box-shadow:0 0 0 1px #5cc8ff33,0 0 40px #5cc8ff1a}
+.dh{background:linear-gradient(180deg,#16233f,#141f36)}
+input,select,textarea{border-radius:4px}
+input:focus,select:focus,textarea:focus{border-color:var(--holo);box-shadow:0 0 0 1px #5cc8ff55,0 0 10px #5cc8ff33;outline:0}
+@media(max-width:600px){.acts{width:100%;flex-wrap:nowrap}.acts .btn{flex:1 1 auto;padding:6px 8px;font-size:14px;min-height:38px}.kpis .btn{width:100%}.brand h1{font-size:21px}.sync{top:6px;right:8px;font-size:10px;padding:2px 8px}.hrow{padding-top:14px}}
+</style>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
 <script>
@@ -351,10 +405,11 @@ async function update(){
 /* ---------- En-tête ---------- */
 function renderHead(){
   const R=S.roster;
-  if(!R){$('#who').textContent='Aucune donnée chargée';$('#kpis').innerHTML='';return}
+  if(!R){$('#who').textContent='Aucune donnée chargée';$('#kpis').innerHTML='';$('#sync').hidden=true;return}
   const p=R.player,cs=chars();
   const d=new Date(p.updated||R.fetched);
-  $('#who').textContent=`${p.name} · ${p.guild||'sans guilde'} · données swgoh.gg du ${d.toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}`;
+  $('#who').textContent=`${p.name} · ${p.guild||'sans guilde'}`;
+  const sy=$('#sync');sy.hidden=false;sy.textContent='⟳ '+d.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});sy.title='Données swgoh.gg du '+d.toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'});
   const prev=S.hist.length>1?S.hist.at(-2).gp:null;
   const k=[
     [kfmt(p.gp),'PG total',prev&&p.gp>prev?'+'+kfmt(p.gp-prev):''],
