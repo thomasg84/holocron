@@ -56,7 +56,9 @@ if os.environ.get("PROBE"):
              "cat_sample": cats[:3] if cats else None}
     json.dump(probe, open("data/_probe.json", "w"), ensure_ascii=False, indent=1)
 
-catname = {c["id"]: L.get(c.get("descKey", ""), c.get("descKey")) for c in (cats or []) if c.get("visible")}
+import re
+clean = lambda t: re.sub(r"\[[^\]]*\]", "", t or "").strip()
+catname = {c["id"]: clean(L.get(c.get("descKey", ""), c.get("descKey"))) for c in (cats or []) if c.get("visible")}
 ROLE = {"role_support": "Support", "role_tank": "Tank", "role_attacker": "Attaquant", "role_healer": "Soigneur", "role_capital": "Vaisseau amiral"}
 AL = {1: "N", 2: "L", 3: "D"}
 out = {"chars": {}, "ships": {}}
@@ -64,7 +66,7 @@ for u in units or []:
     if u.get("rarity") != 7 or not u.get("obtainable") or u.get("combatType") not in (1, 2):
         continue
     cids = u.get("categoryId") or []
-    rec = {"id": u["baseId"], "name": L.get(u.get("nameKey"), u["baseId"]),
+    rec = {"id": u["baseId"], "name": clean(L.get(u.get("nameKey"), u["baseId"])),
            "img": (u.get("thumbnailName") or "").removeprefix("tex."),
            "al": AL.get(u.get("forceAlignment"), "N"),
            "role": next((ROLE[c] for c in cids if c in ROLE), None),

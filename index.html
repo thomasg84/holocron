@@ -62,8 +62,10 @@ nav.tabs button.on{color:var(--ink);border-color:var(--gold)}
   <nav class="tabs" id="nav">
     <button data-view="roster" class="on">Roster</button>
     <button data-view="favs">Favoris &amp; farm</button>
+    <button data-view="goals">Objectifs</button>
     <button data-view="squads">Escouades</button>
     <button data-view="mods">Mods</button>
+    <button data-view="dcs">Datacrons</button>
     <button data-view="hist">Historique</button>
   </nav>
 </header>
@@ -193,6 +195,34 @@ dialog::backdrop{background:#000a}
 details summary{cursor:pointer;color:var(--mute);margin:6px 0}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
 </style>
+
+<style>
+.dcl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.dc{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px;align-content:start}
+.dc header{display:flex;gap:10px;align-items:center}.dc header img{width:44px;height:44px}
+.dci{width:44px;height:44px;display:grid;place-items:center;font-size:24px;color:var(--gold);background:var(--pan2);border-radius:10px}
+.dce{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:14px}
+.dc pre{white-space:pre-wrap;font-size:11px;max-height:200px;overflow:auto;background:#0d1424;padding:8px;border-radius:8px}
+.hbars{display:grid;gap:6px;margin:6px 0}
+.hbars div{display:grid;grid-template-columns:90px minmax(0,1fr) 60px;gap:8px;align-items:center;font-size:14px}
+.hbars i{display:block;height:14px;background:var(--gold);border-radius:0 4px 4px 0;min-width:2px}
+.hbars b{text-align:right}
+.goals{display:grid;gap:14px}
+.goal{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.goal header{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.goal h3{margin:0;font-size:22px}.goal h4{margin:12px 0 6px;font-size:16px;color:var(--mute);font-weight:600}
+.goal .gp2{font:700 24px "Barlow Condensed",sans-serif}
+.goal.own{opacity:.75}
+.rq{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.rqi{background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center}
+.rqi .por{width:56px;height:56px;border-width:2px}
+.rqi.ok{border-color:var(--ok)}
+.rqi .nm{font-size:12px}.rqi .why{font-size:11px;color:var(--mute)}
+.rqi.ok .why{color:var(--ok)}
+.gact{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:10px}
+.slots.fleet{--n:4}
+.sqdc{width:100%;margin-top:8px;font-size:14px}
+</style>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
 <script>
@@ -214,8 +244,9 @@ function idb(){return dbP??=new Promise((res,rej)=>{const r=indexedDB.open('holo
 async function idbGet(k){try{const d=await idb();return await new Promise(res=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch(e){return null}}
 async function idbSet(k,v){try{const d=await idb();await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){toast('Cache du roster impossible : '+e.message,1)}}
 
-const DEF_TABS=[["gac5","GAC 5v5",5],["gac3","GAC 3v3",3],["tb","TB",5],["raid","Raid",5],["tw","TW",5]];
-function defSquads(){return{active:'gac5',tabs:DEF_TABS.map(([id,name,size])=>({id,name,size,fixed:true,squads:[]}))}}
+const DEF_TABS=[["gac5","GAC 5v5",5],["gac3","GAC 3v3",3],["gacf","Flotte GAC",8,"fleet"],["tb","TB",5],["raid","Raid",5],["tw","TW",5],["twf","Flottes TB/TW",8,"fleet"]];
+function defSquads(){return{active:'gac5',tabs:DEF_TABS.map(([id,name,size,kind])=>({id,name,size,kind,fixed:true,squads:[]}))}}
+function migrateSquads(){for(const [id,name,size,kind] of DEF_TABS)if(!S.sq.tabs.some(t=>t.id===id)){const i=DEF_TABS.findIndex(d=>d[0]===id);S.sq.tabs.splice(Math.min(i,S.sq.tabs.length),0,{id,name,size,kind,fixed:true,squads:[]})}}
 
 const S={
   set:LS.get('settings',{ally:'439171553'}),
@@ -225,10 +256,11 @@ const S={
   hist:LS.get('history',[]),
   roster:null, byId:{},
   view:'roster',
-  f:{q:'',al:'',role:'',cat:'',lvl:'',fav:false,sort:'gp'},
+  f:{q:'',al:'',role:'',cat:'',lvl:'',fav:false,sort:'gp',kind:'c'},
   pick:null
 };
 const save={favs:()=>LS.set('favs',S.favs),sq:()=>LS.set('squads',S.sq),set:()=>LS.set('settings',S.set)};
+migrateSquads();
 
 /* ---------- Utilitaires ---------- */
 const $=s=>document.querySelector(s);
@@ -239,10 +271,12 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 function toast(t,err){$('#msg').innerHTML=`<div class="note ${err?'err':''}">${esc(t)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>$('#msg').innerHTML='',err?9000:4000)}
 const lvlScore=u=>u.relic!=null?13+u.relic:u.gear; // G1..G13, puis R0=13..R10=23
 const lvlLabel=u=>u.relic!=null?'R'+u.relic:'G'+u.gear;
-function badge(u){return u.relic!=null?`<span class="lv r ${u.relic>=8?'hi':''}">R${u.relic}</span>`:`<span class="lv g ${u.gear===12?'g12':''}">G${u.gear}</span>`}
+function badge(u){if(u.ct===2)return '';return u.relic!=null?`<span class="lv r ${u.relic>=8?'hi':''}">R${u.relic}</span>`:`<span class="lv g ${u.gear===12?'g12':''}">G${u.gear}</span>`}
 function por(u,act,extra=''){const al=META[u.id]?.al||'N';return `<button class="por ${al} ${u.gl?'gl':''}" data-act="${act}" aria-label="${esc(u.name)}" ${extra}><img loading="lazy" alt="" src="${IMG(u.id)}" onerror="this.style.visibility='hidden'">${badge(u)}</button>`}
 const stars=n=>'<div class="stars" aria-label="'+n+' étoiles">'+Array.from({length:7},(_,i)=>`<i class="${i<n?'on':''}">★</i>`).join('')+'</div>';
 const chars=()=>S.roster?S.roster.units.filter(u=>u.ct===1):[];
+const ships=()=>S.roster?S.roster.units.filter(u=>u.ct===2):[];
+const isCap=id=>META[id]?.cap||String(id).startsWith('CAPITAL');
 
 /* ---------- Normalisation de la réponse swgoh.gg ---------- */
 function normalize(j){
@@ -256,7 +290,7 @@ function normalize(j){
     ab:(u.ability_data||[]).map(a=>({n:a.name,t:a.ability_tier,m:a.tier_max,z:a.is_zeta,zl:a.has_zeta_learned,o:a.is_omicron,ol:a.has_omicron_learned})),
     st:u.stats||{},mods:(mods[u.base_id]||[]).sort((a,b)=>a.slot-b.slot)
   }));
-  return{player:{name:p.name,ally:p.ally_code,gp:p.galactic_power,cgp:p.character_galactic_power,sgp:p.ship_galactic_power,guild:p.guild_name,league:p.league_name,sr:p.skill_rating,updated:p.last_updated},units,fetched:Date.now()};
+  return{dcs:Array.isArray(j.datacrons)?j.datacrons:[],player:{name:p.name,ally:p.ally_code,gp:p.galactic_power,cgp:p.character_galactic_power,sgp:p.ship_galactic_power,guild:p.guild_name,league:p.league_name,sr:p.skill_rating,updated:p.last_updated},units,fetched:Date.now()};
 }
 function diff(prev,next){
   if(!prev)return null;
@@ -280,7 +314,7 @@ async function ingest(j,source){
   S.roster=next;index();
   await idbSet('roster',next);
   const hp=histPoint(next),lh=S.hist.at(-1);
-  if(!lh||lh.gp!==hp.gp||lh.r7!==hp.r7){S.hist=mergeHist(S.hist,[hp]);LS.set('history',S.hist);touch()}
+  if(!lh||lh.gp!==hp.gp||lh.r7!==hp.r7||lh.m15!==hp.m15){S.hist=mergeHist(S.hist,[hp]);LS.set('history',S.hist);touch()}
   render();
   toast(`Roster mis à jour (${source}) : ${chars().length} personnages.`+(ch?` ${ch.list.length} progression(s) depuis la dernière fois.`:''));
 }
@@ -322,32 +356,32 @@ function renderHead(){
 /* ---------- Roster ---------- */
 function filtered(){
   const f=S.f,q=f.q.trim().toLowerCase();
-  let L=chars().filter(u=>{
+  let L=(f.kind==='s'?ships():chars()).filter(u=>{
     const m=META[u.id]||{cats:[]};
     if(q&&!u.name.toLowerCase().includes(q)&&!m.cats.some(c=>c.toLowerCase().includes(q)))return false;
     if(f.al&&m.al!==f.al)return false;
     if(f.role&&m.role!==f.role)return false;
     if(f.cat&&!m.cats.includes(f.cat))return false;
     if(f.fav&&!S.favs[u.id])return false;
-    if(f.lvl){const s=lvlScore(u);if(f.lvl==='lt13'?s>=13:s<+f.lvl)return false}
+    if(f.lvl&&u.ct===1){const s=lvlScore(u);if(f.lvl==='lt13'?s>=13:s<+f.lvl)return false}
     return true;
   });
   const by={gp:(a,b)=>b.gp-a.gp,lvl:(a,b)=>lvlScore(b)-lvlScore(a)||b.gp-a.gp,name:(a,b)=>a.name.localeCompare(b.name,'fr'),stars:(a,b)=>b.stars-a.stars||b.gp-a.gp,z:(a,b)=>(b.z+b.o)-(a.z+a.o)||b.gp-a.gp};
   return L.sort(by[f.sort]);
 }
-function catOptions(sel){
-  const present=new Set(chars().flatMap(u=>META[u.id]?.cats||[]));
-  return '<option value="">Toutes factions</option>'+CATS.filter(c=>present.has(c)).map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('');
+function catOptions(sel,list=chars()){
+  return '<option value="">Toutes factions</option>'+allCats(list).map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('');
 }
 const opt=(v,l,cur)=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`;
 function renderRoster(){
   const f=S.f;
   $('#main').innerHTML=`<div class="filters">
-    <input type="search" id="fq" placeholder="Rechercher un perso ou une faction…" value="${esc(f.q)}" aria-label="Recherche">
+    <select id="fkind" aria-label="Type">${opt('c','Personnages',f.kind)+opt('s','Vaisseaux',f.kind)}</select>
+    <input type="search" id="fq" placeholder="Rechercher par nom ou faction…" value="${esc(f.q)}" aria-label="Recherche">
     <select id="fal" aria-label="Côté">${opt('','Tous côtés',f.al)+opt('L','Lumineux',f.al)+opt('D','Obscur',f.al)+opt('N','Neutre',f.al)}</select>
-    <select id="frole" aria-label="Rôle"><option value="">Tous rôles</option>${ROLES.map(r=>opt(r,r,f.role)).join('')}</select>
-    <select id="fcat" aria-label="Faction">${catOptions(f.cat)}</select>
-    <select id="flvl" aria-label="Niveau">${opt('','Tous niveaux',f.lvl)+opt('lt13','Sous G13',f.lvl)+opt('13','G13 / R0+',f.lvl)+opt('18','R5+',f.lvl)+opt('20','R7+',f.lvl)+opt('21','R8+',f.lvl)+opt('22','R9+',f.lvl)}</select>
+    <select id="frole" aria-label="Rôle"><option value="">Tous rôles</option>${[...new Set((f.kind==='s'?ships():chars()).map(u=>META[u.id]?.role).filter(Boolean))].sort().map(r=>opt(r,r,f.role)).join('')}</select>
+    <select id="fcat" aria-label="Faction">${catOptions(f.cat,f.kind==='s'?ships():chars())}</select>
+    <select id="flvl" aria-label="Niveau" ${f.kind==='s'?'hidden':''}>${opt('','Tous niveaux',f.lvl)+opt('lt13','Sous G13',f.lvl)+opt('13','G13 / R0+',f.lvl)+opt('18','R5+',f.lvl)+opt('20','R7+',f.lvl)+opt('21','R8+',f.lvl)+opt('22','R9+',f.lvl)}</select>
     <select id="fsort" aria-label="Tri">${opt('gp','Tri : PG',f.sort)+opt('lvl','Tri : relique',f.sort)+opt('stars','Tri : étoiles',f.sort)+opt('z','Tri : zêtas/omicrons',f.sort)+opt('name','Tri : nom',f.sort)}</select>
     <label><input type="checkbox" id="ffav" ${f.fav?'checked':''}> Favoris</label>
   </div><p class="count" id="cnt"></p><div class="grid" id="grid"></div>`;
@@ -355,13 +389,14 @@ function renderRoster(){
 }
 function drawGrid(){
   const L=filtered();
-  $('#cnt').textContent=`${L.length} personnage${L.length>1?'s':''} sur ${chars().length}`;
+  const tot=S.f.kind==='s'?ships().length:chars().length,w=S.f.kind==='s'?'vaisseau':'personnage';
+  $('#cnt').textContent=`${L.length} ${w}${L.length>1?(w==='vaisseau'?'x':'s'):''} sur ${tot}`;
   $('#grid').innerHTML=L.map(u=>`<div class="card" data-id="${esc(u.id)}">
     ${por(u,'open')}
     <button class="fav ${S.favs[u.id]?'on':''}" data-act="fav" aria-label="Favori" aria-pressed="${!!S.favs[u.id]}">★</button>
     ${stars(u.stars)}<div class="nm">${esc(u.name)}</div>
     <div class="sub">${u.z?`<span class="z" title="Zêtas">ζ${u.z}</span>`:''}${u.o?`<span class="o" title="Omicrons">Ο${u.o}</span>`:''}</div>
-  </div>`).join('')||'<div class="empty">Aucun personnage ne correspond.</div>';
+  </div>`).join('')||'<div class="empty">Aucune unité ne correspond.</div>';
 }
 
 /* ---------- Détail d'un personnage ---------- */
@@ -390,7 +425,7 @@ function openDetail(id){
     </section>
     <section><h3>Statistiques</h3><div class="statg">${STATS.map(([k,l,t])=>`<div class="stat"><span class="mute">${l}</span><b>${fstat(u.st[k],t)}</b></div>`).join('')}</div></section>
     <section><h3>Capacités</h3><div class="abil">${u.ab.map(a=>`<div><span>${esc(a.n)} ${a.z?`<span class="z" title="${a.zl?'Zêta appris':'Zêta non appris'}" style="opacity:${a.zl?1:.35}">ζ</span>`:''}${a.o?` <span class="o" title="${a.ol?'Omicron appris':'Omicron non appris'}" style="opacity:${a.ol?1:.35}">Ο</span>`:''}</span><span class="mute">${a.t}/${a.m}</span></div>`).join('')}</div></section>
-    <section><h3>Mods</h3>${(()=>{const is=modIssues(u);return is.length?`<div class="iss" style="margin-bottom:8px">${is.map(([k,t])=>`<span class="ik ${k}">${esc(t)}</span>`).join('')}</div>`:''})()}${u.mods.length?`<div class="modg">${u.mods.map(md=>`<div class="mod"><div class="mh"><span>${SLOT[md.slot]||md.slot} · ${SET[md.set]||md.set}</span><span class="mute">${md.rar}·${'ABCDE'[5-md.tier]||''}</span></div><div>${esc(tr(md.pri[0]))} ${esc(md.pri[1])}</div>${md.sec.map(s=>`<div class="${s[0]==='Speed'?'spd':'mute'}">${esc(tr(s[0]))} ${esc(s[1])} <small>(${s[2]})</small></div>`).join('')}</div>`).join('')}</div>`:'<p class="mute">Aucun mod.</p>'}</section>
+    ${u.ct===2?'':`<section><h3>Mods</h3>${(()=>{const is=modIssues(u);return is.length?`<div class="iss" style="margin-bottom:8px">${is.map(([k,t])=>`<span class="ik ${k}">${esc(t)}</span>`).join('')}</div>`:''})()}${u.mods.length?`<div class="modg">${u.mods.map(md=>`<div class="mod"><div class="mh"><span>${SLOT[md.slot]||md.slot} · ${SET[md.set]||md.set}</span><span class="mute">${md.rar}·${'ABCDE'[5-md.tier]||''}</span></div><div>${esc(tr(md.pri[0]))} ${esc(md.pri[1])}</div>${md.sec.map(s=>`<div class="${s[0]==='Speed'?'spd':'mute'}">${esc(tr(s[0]))} ${esc(s[1])} <small>(${s[2]})</small></div>`).join('')}</div>`).join('')}</div>`:'<p class="mute">Aucun mod.</p>'}</section>`}
     <section><h3>Escouades</h3>${used.length?`<div class="tags">${used.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>`:'<p class="mute">Placé dans aucune escouade.</p>'}</section>
   </div>`;
   $('#dlg').dataset.id=id;
@@ -417,7 +452,7 @@ const curTab=()=>S.sq.tabs.find(t=>t.id===S.sq.active)||S.sq.tabs[0];
 function renderSquads(){
   const T=curTab(),used=new Set(T.squads.flatMap(s=>s.units).filter(Boolean));
   $('#main').innerHTML=`<div class="sqtabs" role="tablist">${S.sq.tabs.map(t=>`<button role="tab" class="${t===T?'on':''}" data-act="sqtab" data-tab="${esc(t.id)}">${esc(t.name)} <small>${t.squads.length}</small></button>`).join('')}<button data-act="addtab">+ Onglet</button></div>
-  <div class="sqbar"><span class="mute">${used.size} unité${used.size>1?'s':''} placée${used.size>1?'s':''} · ${chars().length-used.size} disponibles · escouades de ${T.size}</span>
+  <div class="sqbar"><span class="mute">${used.size} unité${used.size>1?'s':''} placée${used.size>1?'s':''} · ${(T.kind==='fleet'?ships():chars()).length-used.size} disponibles · ${T.kind==='fleet'?'flottes : 1 amiral, 3 au départ, 4 en renfort':'escouades de '+T.size}</span>
   <span style="display:flex;gap:6px;flex-wrap:wrap">${T.fixed?'':'<button class="btn sm" data-act="deltab">Supprimer l\'onglet</button>'}<button class="btn sm" data-act="clrtab">Vider</button><button class="btn pri" data-act="addsq">+ Nouvelle escouade</button></span></div>
   <div class="sqlist">${T.squads.map(s=>squadHtml(T,s)).join('')||'<div class="empty">Aucune escouade dans cet onglet. Crée la première !</div>'}</div>`;
 }
@@ -428,22 +463,25 @@ function squadHtml(T,s){
     <input class="sqname" data-field="name" value="${esc(s.name)}" aria-label="Nom de l'escouade">
     <span class="sqgp">${kfmt(gp)} PG</span>
     <button class="ib" data-act="order" aria-label="Ordre des tours" title="Ordre des tours">⚡</button><button class="ib" data-act="squp" aria-label="Monter">↑</button><button class="ib" data-act="sqdown" aria-label="Descendre">↓</button><button class="ib" data-act="sqdel" aria-label="Supprimer">✕</button></header>
-    <div class="slots" style="--n:${T.size}">${s.units.map((id,j)=>slotHtml(id,j)).join('')}</div>
+    <div class="slots ${T.kind==='fleet'?'fleet':''}" style="--n:${T.kind==='fleet'?4:T.size}">${s.units.map((id,j)=>slotHtml(id,j,T)).join('')}</div>
+    ${T.kind!=='fleet'&&S.roster?.dcs?.length?`<select class="sqdc" data-field="dc" aria-label="Datacron"><option value="">Datacron : aucun</option>${dcs().sort((a,b)=>b.lvl-a.lvl).map(x=>`<option value="${esc(x.id)}" ${x.id===s.dc?'selected':''}>${esc(dcLabel(x))}</option>`).join('')}</select>`:''}
     <input class="sqnote" data-field="note" value="${esc(s.note||'')}" placeholder="Notes : contre quoi, ordre, mods à revoir…" aria-label="Notes"></article>`;
 }
-function slotHtml(id,j){
-  const u=id&&S.byId[id];
-  if(!id)return `<button class="slot emp" data-act="slot" data-j="${j}" aria-label="Ajouter">+<small>${j===0?'Chef':''}</small></button>`;
+const slotLbl=(T,j)=>T?.kind==='fleet'?(j===0?'Amiral':j<=3?'Départ':'Renfort'):(j===0?'Chef':'');
+function slotHtml(id,j,T=curTab()){
+  const u=id&&S.byId[id],lb=slotLbl(T,j);
+  if(!id)return `<button class="slot emp" data-act="slot" data-j="${j}" aria-label="Ajouter">+<small>${lb}</small></button>`;
   if(!u)return `<div class="slot" data-j="${j}"><button class="rm" data-act="slotrm" aria-label="Retirer">✕</button><div class="snm">${esc(id)} (absent)</div></div>`;
-  return `<div class="slot" data-j="${j}">${j===0?'<span class="lead">CHEF</span>':''}${por(u,'slot',`data-j="${j}"`)}<button class="rm" data-act="slotrm" aria-label="Retirer">✕</button><div class="snm">${esc(u.name)}</div><div class="sp">⚡${Math.round(u.st[5]||0)}</div>${GAC_TABS.includes(curTab().id)&&modIssues(u).length?`<span class="wd" title="${esc(modIssues(u).map(x=>x[1]).join(' · '))}">!</span>`:''}</div>`;
+  return `<div class="slot" data-j="${j}">${lb?`<span class="lead">${lb.toUpperCase()}</span>`:''}${por(u,'slot',`data-j="${j}"`)}<button class="rm" data-act="slotrm" aria-label="Retirer">✕</button><div class="snm">${esc(u.name)}</div><div class="sp">${u.ct===2?u.stars+'★':'⚡'+Math.round(u.st[5]||0)}</div>${u.ct===1&&GAC_TABS.includes(T.id)&&modIssues(u).length?`<span class="wd" title="${esc(modIssues(u).map(x=>x[1]).join(' · '))}">!</span>`:''}</div>`;
 }
 function findSq(id){return curTab().squads.find(s=>s.id===id)}
 
 /* Sélecteur de perso pour un emplacement */
 function openPicker(sqId,j){
   S.pick={sq:sqId,j,q:'',cat:'',sort:''};
-  $('#dlg').innerHTML=`<div class="dh"><div><h2>Choisir un personnage</h2><div class="mute" id="pkh"></div></div><button class="btn sm x" data-act="close">Fermer</button></div>
-  <div class="db"><div class="filters" style="margin:0"><input type="search" id="pq" placeholder="Rechercher…" aria-label="Recherche"><select id="pcat" aria-label="Faction">${catOptions('')}</select>
+  const fl=curTab().kind==='fleet';
+  $('#dlg').innerHTML=`<div class="dh"><div><h2>Choisir ${fl?'un vaisseau':'un personnage'}</h2><div class="mute" id="pkh"></div></div><button class="btn sm x" data-act="close">Fermer</button></div>
+  <div class="db"><div class="filters" style="margin:0"><input type="search" id="pq" placeholder="Rechercher…" aria-label="Recherche"><select id="pcat" aria-label="Faction">${catOptions('',fl?ships():chars())}</select>
   <select id="psort" aria-label="Tri">${opt('','Tri : synergie',' ')+opt('gp','Tri : PG','')+opt('lvl','Tri : relique','')+opt('spd','Tri : vitesse','')}</select>
   <label><input type="checkbox" id="pfav"> Favoris</label></div><div class="plist" id="plist"></div></div>`;
   delete $('#dlg').dataset.id;
@@ -458,14 +496,15 @@ function drawPicker(){
   const mcats=new Set(mates.flatMap(id=>(META[id]?.cats||[]).filter(c=>!GENERIC.has(c))));
   const syn=u=>(META[u.id]?.cats||[]).filter(c=>mcats.has(c)).length;
   const q=P.q.toLowerCase();
-  let L=chars().filter(u=>(!q||u.name.toLowerCase().includes(q)||(META[u.id]?.cats||[]).some(c=>c.toLowerCase().includes(q)))&&(!P.cat||(META[u.id]?.cats||[]).includes(P.cat))&&(!P.fav||S.favs[u.id]));
+  const base=T.kind==='fleet'?ships().filter(u=>P.j===0?isCap(u.id):!isCap(u.id)):chars();
+  let L=base.filter(u=>(!q||u.name.toLowerCase().includes(q)||(META[u.id]?.cats||[]).some(c=>c.toLowerCase().includes(q)))&&(!P.cat||(META[u.id]?.cats||[]).includes(P.cat))&&(!P.fav||S.favs[u.id]));
   const srt=P.sort||(mates.length?'syn':'gp');
   const by={gp:(a,b)=>b.gp-a.gp,lvl:(a,b)=>lvlScore(b)-lvlScore(a)||b.gp-a.gp,spd:(a,b)=>(b.st[5]||0)-(a.st[5]||0),syn:(a,b)=>syn(b)-syn(a)||b.gp-a.gp};
   L.sort((a,b)=>(!!where[a.id])-(!!where[b.id])||by[srt](a,b));
-  $('#pkh').textContent=`${T.name} · ${sq.name} · emplacement ${P.j+1}${P.j===0?' (chef)':''}`;
+  const lb=slotLbl(T,P.j);$('#pkh').textContent=`${T.name} · ${sq.name} · emplacement ${P.j+1}${lb?' ('+lb.toLowerCase()+')':''}`;
   $('#plist').innerHTML=L.slice(0,240).map(u=>{const w=where[u.id];const s=mates.length?syn(u):0;return `<button class="pick" data-act="pick" data-id="${esc(u.id)}" ${w?'disabled':''}>
     <span class="por ${META[u.id]?.al||'N'} ${u.gl?'gl':''}" style="display:block"><img loading="lazy" alt="" src="${IMG(u.id)}" onerror="this.style.visibility='hidden'">${badge(u)}</span>
-    <div class="nm">${esc(u.name)}</div><div class="why">${w?'Dans '+esc(w):`⚡${Math.round(u.st[5]||0)}${s?' · '+s+' faction'+(s>1?'s':'')+' commune'+(s>1?'s':''):''}`}</div></button>`}).join('')||'<div class="empty">Aucun résultat.</div>';
+    <div class="nm">${esc(u.name)}</div><div class="why">${w?'Dans '+esc(w):`${u.ct===2?u.stars+'★ ':''}⚡${Math.round(u.st[5]||0)}${s?' · '+s+' faction'+(s>1?'s':'')+' commune'+(s>1?'s':''):''}`}</div></button>`}).join('')||'<div class="empty">Aucun résultat.</div>';
 }
 
 /* ---------- Réglages / import-export ---------- */
@@ -521,15 +560,15 @@ function modIssues(u,c=modCfg()){
 }
 const ISS={spd:'Vitesse',miss:'Manquant',five:'5 points',lvl:'Niveau',roll:'Mal tiré'};
 function modScopeGroups(c){
-  if(c.scope==='favs')return[{title:'Favoris',ids:Object.keys(S.favs).filter(id=>S.byId[id])}];
+  if(c.scope==='favs')return[{title:'Favoris',ids:Object.keys(S.favs).filter(id=>S.byId[id]?.ct===1)}];
   const tabs=S.sq.tabs.filter(t=>c.scope==='all'||GAC_TABS.includes(t.id));
-  return tabs.flatMap(t=>t.squads.map(s=>({title:t.name+' · '+s.name,ids:s.units.filter(id=>id&&S.byId[id])}))).filter(g=>g.ids.length);
+  return tabs.flatMap(t=>t.squads.map(s=>({title:t.name+' · '+s.name,ids:s.units.filter(id=>id&&S.byId[id]?.ct===1)}))).filter(g=>g.ids.length);
 }
 function renderMods(){
   const c=modCfg(),groups=modScopeGroups(c);
   const all=[...new Set(groups.flatMap(g=>g.ids))],withIss=all.filter(id=>modIssues(S.byId[id],c).length);
   const cnt={};for(const id of all)for(const [k] of modIssues(S.byId[id],c))cnt[k]=(cnt[k]||0)+1;
-  $('#main').innerHTML=`<div class="filters">
+  $('#main').innerHTML=modOverviewHtml()+`<h3 style="margin:18px 0 8px;font-size:21px" class="cond">Contrôle de tes escouades</h3><div class="filters">
     <label>Seuil de vitesse <input type="number" id="mspd" value="${c.spd}" min="0" max="500" style="width:90px"></label>
     <label>Vitesse secondaire mini <input type="number" id="msec" value="${c.sec}" min="0" max="30" style="width:80px"></label>
     <select id="mscope" aria-label="Portée">${opt('gac','Escouades GAC',c.scope)+opt('all','Toutes les escouades',c.scope)+opt('favs','Favoris',c.scope)}</select>
@@ -594,7 +633,7 @@ async function loadOpp(){
 }
 
 /* ---------- Historique ---------- */
-function histPoint(R){const cs=R.units.filter(u=>u.ct===1);return{t:Date.now(),gp:R.player.gp,r7:cs.filter(u=>u.relic!=null&&u.relic>=7).length,gl:cs.filter(u=>u.gl).length}}
+function histPoint(R){const cs=R.units.filter(u=>u.ct===1),m15=cs.flatMap(u=>u.mods||[]).filter(m=>!isSpdArrow(m)&&secSpd(m)>=15).length;return{t:Date.now(),gp:R.player.gp,r7:cs.filter(u=>u.relic!=null&&u.relic>=7).length,gl:cs.filter(u=>u.gl).length,m15}}
 function mergeHist(a,b){const m=new Map();for(const h of[...(a||[]),...(b||[])])m.set(h.t,{...m.get(h.t),...h});return[...m.values()].sort((x,y)=>x.t-y.t).slice(-400)}
 function renderHist(){
   const H=S.hist;
@@ -603,8 +642,9 @@ function renderHist(){
   <div class="hk">${[['PG total',kfmt(last.gp),last.gp-first.gp,kfmt],['R7+',last.r7??'–',last.r7!=null&&first.r7!=null?last.r7-first.r7:null,String],['GL',last.gl??'–',last.gl!=null&&first.gl!=null?last.gl-first.gl:null,String]].map(([l,v,d,f])=>`<div class="kpi"><b>${esc(v)}${d?`<span class="up">${d>0?'+':'−'}${esc(f(Math.abs(d)))}</span>`:''}</b><span>${l} · depuis le ${new Date(first.t).toLocaleDateString('fr-FR')}</span></div>`).join('')}</div>
   <section class="chart"><h3>PG total</h3><div class="cv" id="cgp"></div></section>
   <section class="chart"><h3>Personnages R7 et plus</h3><div class="cv" id="cr7"></div></section>
+  <section class="chart"><h3>Secondaires vitesse 15+ (mods équipés)</h3><div class="cv" id="cm15"></div></section>
   <details><summary>Tableau des mises à jour (${H.length})</summary><div class="scroll"><table><thead><tr><th>Date</th><th>PG</th><th>Écart</th><th>R7+</th><th>GL</th></tr></thead><tbody>${H.slice().reverse().map((h,i,a)=>{const p=a[i+1];return `<tr><td>${new Date(h.t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</td><td>${fmt(h.gp)}</td><td>${p?(h.gp>=p.gp?'+':'−')+fmt(Math.abs(h.gp-p.gp)):''}</td><td>${h.r7??'–'}</td><td>${h.gl??'–'}</td></tr>`}).join('')}</tbody></table></div></details>`;
-  if(H.length>=2){lineChart($('#cgp'),H.map(h=>({t:h.t,v:h.gp})),kfmt,v=>fmt(v)+' PG');lineChart($('#cr7'),H.filter(h=>h.r7!=null).map(h=>({t:h.t,v:h.r7})),String,v=>v+' persos R7+')}
+  if(H.length>=2){lineChart($('#cgp'),H.map(h=>({t:h.t,v:h.gp})),kfmt,v=>fmt(v)+' PG');lineChart($('#cr7'),H.filter(h=>h.r7!=null).map(h=>({t:h.t,v:h.r7})),String,v=>v+' persos R7+');lineChart($('#cm15'),H.filter(h=>h.m15!=null).map(h=>({t:h.t,v:h.m15})),String,v=>v+' secondaires 15+')}
 }
 function lineChart(el,pts,axf,tipf){
   if(!el)return;
@@ -635,7 +675,115 @@ function lineChart(el,pts,axf,tipf){
   });
   svg.addEventListener('pointerleave',()=>{xh.setAttribute('visibility','hidden');tip.hidden=true});
 }
-addEventListener('resize',()=>{if(S.view==='hist'&&S.roster){clearTimeout(lineChart.t);lineChart.t=setTimeout(renderHist,200)}});
+addEventListener('resize',()=>{if(S.view==='hist'&&S.roster){clearTimeout(lineChart.t);lineChart.t=setTimeout(()=>{if(S.view==='hist')renderHist()},200)}});
+
+/* ---------- Catalogue en ligne (data/units.json, mis à jour chaque nuit) ---------- */
+let CATALOG=null;
+async function loadCatalog(){
+  try{
+    const r=await fetch('data/units.json',{cache:'no-cache'});if(!r.ok)return;
+    const d=await r.json();CATALOG=d;
+    for(const u of [...d.chars,...d.ships])META[u.id]={...(META[u.id]||{}),img:u.img||META[u.id]?.img,role:u.role||META[u.id]?.role,al:u.al||META[u.id]?.al||'N',cats:u.cats?.length?u.cats:(META[u.id]?.cats||[]),cap:!!u.cap,ship:d.ships.includes(u),name:u.name};
+    if(S.roster)render();
+  }catch(e){/* hors ligne ou fichier local : on garde le catalogue intégré */}
+}
+function allCats(list){const s=new Set();for(const u of list)for(const c of META[u.id]?.cats||[])if(!GENERIC.has(c))s.add(c);return[...s].sort((a,b)=>a.localeCompare(b,'fr'))}
+
+/* ---------- Datacrons ---------- */
+const STATN={1:'Santé',5:'Vitesse',6:'Dégâts physiques',7:'Dégâts spéciaux',8:'Armure',9:'Résistance',14:'Chances crit. phys.',15:'Chances crit. spé.',16:'Dégâts critiques',17:'Pouvoir',18:'Ténacité',28:'Protection',39:'Évitement crit. phys.',40:'Évitement crit. spé.',41:'Attaque',42:'Défense',48:'Attaque %',49:'Défense %',53:'Chances crit. %',55:'Santé %',56:'Protection %'};
+const PCT=new Set([8,9,14,15,16,17,18,39,40,48,49,53,55,56]);
+const cleanTxt=s=>String(s??'').replace(/\[[^\]]*\]/g,'').replace(/<[^>]*>/g,'').replace(/\\n/g,' ').trim();
+function dcVal(t,v){if(v==null)return '';let n=+v;if(Math.abs(n)>=1e5)n=n/1e8;return PCT.has(+t)?(Math.round(n*1000)/10).toLocaleString('fr-FR')+' %':(Math.round(n*100)/100).toLocaleString('fr-FR')}
+function dcInfo(d,i){
+  const tiers=Array.isArray(d.tiers)?d.tiers:Array.isArray(d.affixes)?d.affixes:Array.isArray(d.affix)?d.affix:[];
+  const eff=tiers.map((t,k)=>({k:k+1,target:cleanTxt(t.scope_target_name||t.target_name||t.scope_identifier||''),txt:cleanTxt(t.ability_description||t.description||t.ability_name||''),stat:t.stat_type!=null?(STATN[t.stat_type]||'Stat '+t.stat_type)+' +'+dcVal(t.stat_type,t.stat_value):''}));
+  const stats=Array.isArray(d.stats)?d.stats.map(s=>(STATN[s.stat_type??s.unit_stat_id]||s.name||'Stat')+' +'+dcVal(s.stat_type??s.unit_stat_id,s.stat_value??s.value)):[];
+  return{id:String(d.id??i),name:cleanTxt(d.name||d.template_name||'')||('Datacron'+(d.set_id!=null?' – set '+d.set_id:'')),lvl:tiers.length||d.tier||d.level||0,set:d.set_id,img:typeof d.image_url==='string'&&d.image_url.startsWith('https://')?d.image_url:'',eff,stats,raw:d};
+}
+const dcs=()=>(S.roster?.dcs||[]).map(dcInfo);
+function dcLabel(x){const main=x.eff.filter(e=>e.target).slice(-1)[0];return `${x.name} · niv. ${x.lvl}${main?' · '+main.target:''}`}
+function renderDcs(){
+  const L0=dcs();
+  if(!S.roster?.dcs){$('#main').innerHTML='<div class="empty">Clique sur <b>Mettre à jour</b> pour charger tes datacrons.</div>';return}
+  const q=(S.dcq||'').toLowerCase();
+  const L=L0.filter(x=>!q||(x.name+' '+x.eff.map(e=>e.target+' '+e.txt).join(' ')).toLowerCase().includes(q)).sort((a,b)=>b.lvl-a.lvl||(b.set??0)-(a.set??0));
+  const used={};for(const t of S.sq.tabs)for(const s of t.squads)if(s.dc)(used[s.dc]??=[]).push(t.name+' – '+s.name);
+  $('#main').innerHTML=`<div class="filters"><input type="search" id="dcq" placeholder="Chercher une cible (faction, perso) ou un effet…" value="${esc(S.dcq||'')}" aria-label="Recherche datacrons"></div>
+  <p class="count">${L.length} datacron${L.length>1?'s':''} sur ${L0.length}. Associe-les à tes escouades depuis l'onglet Escouades.</p>
+  <div class="dcl">${L.map(x=>`<article class="dc">
+    <header>${x.img?`<img alt="" src="${esc(x.img)}" onerror="this.remove()">`:'<span class="dci">◆</span>'}<div><b>${esc(x.name)}</b><div class="mute">Niveau ${x.lvl}${x.set!=null?' · set '+esc(x.set):''}</div></div></header>
+    ${x.stats.length?`<div class="tags">${x.stats.map(s=>`<span class="tag">${esc(s)}</span>`).join('')}</div>`:''}
+    <ol class="dce">${x.eff.map(e=>`<li><span class="mute">${e.k}.</span> ${e.target?`<b>${esc(e.target)}</b> `:''}${esc(e.txt||e.stat)}</li>`).join('')}</ol>
+    ${used[x.id]?`<div class="tags">${used[x.id].map(u=>`<span class="tag">${esc(u)}</span>`).join('')}</div>`:''}
+    <details><summary>Données brutes</summary><pre>${esc(JSON.stringify(x.raw,null,1).slice(0,4000))}</pre></details>
+  </article>`).join('')||'<div class="empty">Aucun datacron trouvé.</div>'}</div>`;
+}
+
+/* ---------- Vue d'ensemble des mods ---------- */
+function modOverview(){
+  const cs=chars(),ms=cs.flatMap(u=>(u.mods||[]).map(m=>({...m,u})));
+  const sp=ms.filter(m=>!isSpdArrow(m)).map(secSpd);
+  const b=[[10,14],[15,19],[20,24],[25,99]].map(([a,z])=>sp.filter(v=>v>=a&&v<=z).length);
+  const cgp=cs.reduce((a,u)=>a+u.gp,0)||1;
+  const n15=sp.filter(v=>v>=15).length;
+  const six=ms.filter(m=>m.rar>=6).length;
+  const slice=ms.filter(m=>m.rar===5&&m.lvl===15&&m.tier===5&&secSpd(m)>=12).sort((a,c)=>secSpd(c)-secSpd(a));
+  return{total:ms.length,six,b,n15,idx:n15/(cgp/1e5),slice};
+}
+function modOverviewHtml(){
+  const o=modOverview(),max=Math.max(1,...o.b),L=['10 à 14','15 à 19','20 à 24','25 et +'];
+  return `<section class="chart"><h3>Vue d'ensemble de tes mods</h3>
+  <div class="hk" style="margin:4px 0 10px">
+    <div class="kpi"><b>${fmt(o.total)}</b><span>mods équipés</span></div>
+    <div class="kpi"><b>${Math.round(o.six/Math.max(1,o.total)*100)} %</b><span>en 6 points</span></div>
+    <div class="kpi"><b>${fmt(o.n15)}</b><span>secondaires vitesse 15+</span></div>
+    <div class="kpi"><b>${o.idx.toLocaleString('fr-FR',{maximumFractionDigits:2})}</b><span>vitesse 15+ pour 100 k PG persos</span></div>
+  </div>
+  <div class="hbars">${o.b.map((n,i)=>`<div><span>+${L[i]}</span><i style="width:${n/max*100}%"></i><b>${fmt(n)}</b></div>`).join('')}</div>
+  <p class="mute" style="font-size:13px">Secondaires vitesse des mods équipés (hors flèches à vitesse principale). L'indice « 15+ pour 100 k PG » est suivi dans l'onglet Historique.</p>
+  ${o.slice.length?`<details ${o.slice.length<=12?'open':''}><summary><b style="color:var(--ink)">${o.slice.length} mod${o.slice.length>1?'s':''} 5 points prêts à passer en 6 points</b> (or, niveau 15, vitesse 12+)</summary><div class="rows" style="margin-top:8px">${o.slice.slice(0,40).map(m=>`<div class="frow" data-id="${esc(m.u.id)}">${por(m.u,'open')}<div><div class="t">${esc(m.u.name)}</div><div class="mute" style="font-size:13px">${SLOT[m.slot]||m.slot} · ${SET[m.set]||m.set} · ${esc(tr(m.pri[0]))} ${esc(m.pri[1])}</div></div><span class="prio p2">+${secSpd(m)} vit.</span></div>`).join('')}</div></details>`:''}
+  </section>`;
+}
+
+/* ---------- Objectifs (GL et vaisseaux amiraux) ---------- */
+const GOALS=[
+  {id:'GLMANDOGROGU',name:'The Mandalorian and Grogu',type:'Galactic Legend',src:'Prérequis du Journey Guide (swgoh.gg / Capital Games)',
+   sets:[[['THEMANDALORIAN',10],['R5D4',9],['GREEFKARGA',7],['RACCOON',6]],[['IG11',9],['CARSONTEVA',7],['RANGERZEB',7],['BISHOP',7]],[['BOBAFETTSCION',9],['JEDIKNIGHTLUKE',8],['GOPHERANTS',7],['THEMANDALORIANBESKARARMOR',10]],[['B1MERCDROID',7],['ADELPHIRANGER',7],['IG12',10],['REMNANTSNOWCOMMANDER',8]]]},
+  {id:'CAPITALEXECUTOR',name:'Executor',type:'Vaisseau amiral',src:'Capital Games / swgohevents.com',
+   sets:[[['VADER',7],['ADMIRALPIETT',8],['BOBAFETT',8],['TIEFIGHTERPILOT',5],['BOSSK',5],['IG88',5],['DENGAR',5]]],
+   ships:[['RAZORCREST',5],['SLAVE1',4],['IG2000',4],['HOUNDSTOOTH',4],['TIEADVANCED',4],['TIEBOMBERIMPERIAL',4],['TIEFIGHTERIMPERIAL',4]]},
+  {id:'CAPITALPROFUNDITY',name:'Profundity',type:'Vaisseau amiral',src:'swgohevents.com',
+   sets:[[['ADMIRALRADDUS',9],['CASSIANANDOR',8],['DASHRENDAR',7],['MONMOTHMA',5],['BISTAN',5],['JYNERSO',5],['HERASYNDULLAS3',5]]],shipsNote:'Les vaisseaux des paliers ne sont pas listés ici.'},
+  {id:'CAPITALLEVIATHAN',name:'Leviathan',type:'Vaisseau amiral',src:'Capital Games (Road Ahead juillet 2023)',
+   sets:[[['DARTHREVAN',9],['DARTHMALAK',9],['SITHTROOPER',7],['FOSITHTROOPER',7],['MAUL',7],['HK47',7],['BASTILASHAN',7],['SITHASSASSIN',5],['50RT',5]]],
+   ships:[['FURYCLASSINTERCEPTOR',4],['SITHSUPREMACYCLASS',4],['TIEDAGGER',4],['SITHBOMBER',4],['SITHINFILTRATOR',4],['SITHFIGHTER',4],['EBONHAWK',4]]}
+];
+const unitName=id=>S.byId[id]?.name||META[id]?.name||id;
+function goalState(g){
+  const reqs=g.sets.flat().map(([id,r])=>{const u=S.byId[id],cur=u?lvlScore(u):0,tg=13+r;return{id,r,u,ok:!!u&&cur>=tg,p:Math.min(1,cur/tg)}});
+  const sh=(g.ships||[]).map(([id,st])=>{const u=S.byId[id];return{id,st,u,ok:!!u&&u.stars>=7,entry:!!u&&u.stars>=st,p:u?Math.min(1,u.stars/7):0}});
+  const all=[...reqs,...sh];
+  const owned=!!S.byId[g.id];return{reqs,sh,owned,done:reqs.filter(x=>x.ok).length,pct:owned?100:Math.round(all.reduce((a,x)=>a+x.p,0)/Math.max(1,all.length)*100),entry:reqs.every(x=>x.ok)&&sh.every(x=>x.entry)};
+}
+function renderGoals(){
+  $('#main').innerHTML=`<p class="count">Prérequis officiels pour débloquer les Galactic Legends et vaisseaux amiraux qui te manquent. Ceux que tu as déjà débloqués sont repliés en bas de la liste.</p>
+  <div class="goals">${[...GOALS].sort((a,b)=>(!!S.byId[a.id])-(!!S.byId[b.id])).map(g=>{const s=goalState(g),gu={id:g.id,name:g.name,gl:g.type==='Galactic Legend',ct:META[g.id]?.ship?2:1,gear:0,relic:null};return `<article class="goal ${s.owned?'own':''}" data-goal="${esc(g.id)}">
+    <header><span class="por ${META[g.id]?.al||'N'} ${gu.gl?'gl':''}" style="display:block;margin:0"><img alt="" src="${IMG(g.id)}" onerror="this.style.visibility='hidden'"></span>
+    <div style="flex:1"><h3>${esc(g.name)}</h3><div class="mute">${esc(g.type)} · ${s.owned?'<b style="color:var(--ok)">Débloqué ✓</b>':s.entry?'<b style="color:var(--ok)">Événement accessible</b>':`${s.done}/${s.reqs.length} persos prêts`}</div>
+    <div class="bar ${s.pct>=100?'done':''}"><i style="width:${s.pct}%"></i></div></div><b class="gp2">${s.pct} %</b></header>
+    ${s.owned?'':`<div class="rq">${s.reqs.map(x=>`<div class="rqi ${x.ok?'ok':''}" ${x.u?`data-id="${esc(x.id)}"`:''}>${x.u?por(x.u,'open'):`<span class="por ${META[x.id]?.al||'N'}" style="display:block;opacity:.45"><img alt="" src="${IMG(x.id)}" onerror="this.style.visibility='hidden'"></span>`}<div class="nm">${esc(unitName(x.id))}</div><div class="why">${x.u?esc(lvlLabel(x.u)):'non débloqué'} → R${x.r} ${x.ok?'✓':''}</div></div>`).join('')}</div>
+    ${s.sh.length?`<h4>Vaisseaux (accès à l'étoile indiquée, 7★ pour terminer)</h4><div class="rq">${s.sh.map(x=>`<div class="rqi ${x.ok?'ok':''}"><span class="por ${META[x.id]?.al||'N'}" style="display:block;${x.u?'':'opacity:.45'}"><img alt="" src="${IMG(x.id)}" onerror="this.style.visibility='hidden'"></span><div class="nm">${esc(unitName(x.id))}</div><div class="why">${x.u?x.u.stars+'★':'non débloqué'} → ${x.st}★ / 7★ ${x.ok?'✓':''}</div></div>`).join('')}</div>`:''}
+    ${g.shipsNote?`<p class="mute" style="font-size:13px">${esc(g.shipsNote)}</p>`:''}
+    <div class="gact"><button class="btn sm" data-act="goalfav" data-goal="${esc(g.id)}">Ajouter les persos manquants aux favoris</button><span class="mute" style="font-size:12px">Source : ${esc(g.src)}</span></div>`}
+  </article>`}).join('')}</div>`;
+}
+function goalToFavs(gid){
+  const g=GOALS.find(x=>x.id===gid);if(!g)return;let n=0;
+  for(const x of goalState(g).reqs){if(x.ok||!x.u)continue;const t='R'+x.r,f=S.favs[x.id];
+    if(!f){S.favs[x.id]={p:1,t,n:'Prérequis '+g.name,at:Date.now()};n++}
+    else if(tgtScore(f.t)<tgtScore(t)){f.t=t;f.p=Math.min(f.p,1);f.n=f.n||'Prérequis '+g.name;n++}}
+  save.favs();toast(n?`${n} perso${n>1?'s':''} ajouté${n>1?'s':''} ou mis à jour dans tes favoris (priorité haute).`:'Rien à ajouter : les persos débloqués sont déjà à jour dans tes favoris.');
+}
 
 /* ---------- Synchronisation Google Drive ---------- */
 const GCLIENT='356427605966-3kd6a6t47qcoth4hrid2mrt9t6kfjdvl.apps.googleusercontent.com';   // identifiant client OAuth (projet Google Cloud « Holocron »)
@@ -733,7 +881,7 @@ function render(){
   renderHead();driveBadge();
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.view===S.view));
   if(!S.roster){$('#main').innerHTML=`<div class="empty"><h2 class="cond" style="color:var(--ink);font-size:28px">Bienvenue dans ton Holocron</h2><p>Clique sur <b>Mettre à jour</b> pour charger ton roster depuis swgoh.gg (code allié ${esc(S.set.ally)}).</p><button class="btn pri" data-act="update">Charger mon roster</button></div>`;return}
-  ({roster:renderRoster,favs:renderFavs,squads:renderSquads,mods:renderMods,hist:renderHist})[S.view]();
+  ({roster:renderRoster,favs:renderFavs,goals:renderGoals,squads:renderSquads,mods:renderMods,dcs:renderDcs,hist:renderHist})[S.view]();
 }
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b){S.view=b.dataset.view;render()}});
 $('#bUpd').addEventListener('click',()=>{if(DRIVE.on)sync(!tokOk());update()});
@@ -746,10 +894,12 @@ document.addEventListener('input',e=>{
   if(t.id==='fq'){S.f.q=t.value;drawGrid()}
   else if(t.id==='pq'){S.pick.q=t.value;drawPicker()}
   else if(t.id==='oppq'){S.oppQ=t.value;drawOppList()}
+  else if(t.id==='dcq'){S.dcq=t.value;renderDcs();const e=$('#dcq');e.focus();e.setSelectionRange(e.value.length,e.value.length)}
 });
 document.addEventListener('change',e=>{
   const t=e.target,id=t.id;
   const map={fal:'al',frole:'role',fcat:'cat',flvl:'lvl',fsort:'sort'};
+  if(id==='fkind'){S.f={...S.f,kind:t.value,cat:'',role:'',lvl:''};renderRoster();return}
   if(map[id]){S.f[map[id]]=t.value;drawGrid();return}
   if(id==='ffav'){S.f.fav=t.checked;drawGrid();return}
   if(id==='pcat'){S.pick.cat=t.value;drawPicker();return}
@@ -787,7 +937,7 @@ document.addEventListener('click',async e=>{
     case 'close':$('#dlg').close();break;
     case 'changes':{const c=S.changes;$('#dlg').innerHTML=`<div class="dh"><div><h2>Depuis la mise à jour précédente</h2><div class="mute">PG ${kfmt(c.from)} → ${kfmt(c.to)} (${c.to>=c.from?'+':''}${kfmt(Math.abs(c.to-c.from))})</div></div><button class="btn sm x" data-act="close">Fermer</button></div><div class="db"><div class="chg">${c.list.map(([n,t])=>`<div><b>${esc(n)}</b> <span class="mute">${esc(t)}</span></div>`).join('')}</div></div>`;delete $('#dlg').dataset.id;$('#dlg').showModal();break}
     case 'sqtab':S.sq.active=b.dataset.tab;save.sq();renderSquads();break;
-    case 'addtab':{const n=prompt("Nom du nouvel onglet (ex. Conquête, Défense TW) :");if(!n)break;const sz=+prompt('Taille des escouades (1 à 5) :','5');const size=Math.min(5,Math.max(1,sz||5));const t={id:uid(),name:n.slice(0,30),size,squads:[]};S.sq.tabs.push(t);S.sq.active=t.id;save.sq();renderSquads();break}
+    case 'addtab':{const n=prompt("Nom du nouvel onglet (ex. Conquête, Défense TW) :");if(!n)break;const fleet=confirm('Est-ce un onglet de flottes (vaisseaux) ?\nOK = flottes, Annuler = personnages');let size=8;if(!fleet){const sz=+prompt('Taille des escouades (1 à 5) :','5');size=Math.min(5,Math.max(1,sz||5))}const t={id:uid(),name:n.slice(0,30),size,kind:fleet?'fleet':undefined,squads:[]};S.sq.tabs.push(t);S.sq.active=t.id;save.sq();renderSquads();break}
     case 'deltab':{const T=curTab();if(T.fixed||!confirm(`Supprimer l'onglet « ${T.name} » et ses escouades ?`))break;S.sq.tabs=S.sq.tabs.filter(t=>t!==T);S.sq.active=S.sq.tabs[0].id;save.sq();renderSquads();break}
     case 'clrtab':{const T=curTab();if(!T.squads.length||!confirm(`Supprimer toutes les escouades de « ${T.name} » ?`))break;T.squads=[];save.sq();renderSquads();break}
     case 'addsq':{const T=curTab();T.squads.push({id:uid(),name:'Escouade '+(T.squads.length+1),note:'',units:Array(T.size).fill(null)});save.sq();renderSquads();break}
@@ -799,6 +949,7 @@ document.addEventListener('click',async e=>{
     case 'paste':{const v=$('#spaste').value.trim();if(!v)break;try{await ingest(JSON.parse(v),'import manuel');$('#dlg').close()}catch(err){toast('Import impossible : '+err.message,1)}break}
     case 'file':fileKind=b.dataset.kind;$('#fileIn').click();break;
     case 'export':exportBackup();break;
+    case 'goalfav':goalToFavs(b.dataset.goal);break;
     case 'order':openOrder(sqEl.dataset.sq);break;
     case 'oppload':{const v=$('#oppcode');if(v)S.opp.code=v.value.replace(/\D/g,'');saveOpp();loadOpp();break}
     case 'oppadd':{if(S.opp.units.length>=5){toast('5 adversaires maximum.',1);break}const u=S.oppR?.units.find(x=>x.id===b.dataset.id);if(u){S.opp.units.push({id:u.id,name:u.name,spd:Math.round(u.st[5]||0)});saveOpp();renderOrder()}break}
@@ -814,6 +965,7 @@ document.addEventListener('click',async e=>{
   const r=await idbGet('roster');
   if(r){S.roster=r;index()}
   render();
+  loadCatalog();
   if(DRIVE.on&&tokOk())sync(false);
 })();
 }

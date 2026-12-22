@@ -28,8 +28,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Lit les données du jeu
-        env:
-          PROBE: "1"
         run: python .github/scripts/fetch_data.py
       - name: Publie si changement
         run: |
