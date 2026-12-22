@@ -411,8 +411,9 @@ function diff(prev,next){
   }
   return{at:Date.now(),from:prev.player.gp,to:next.player.gp,list:out};
 }
-async function ingest(j,source){
-  const next=normalize(j);
+async function ingest(j,source){return ingestNorm({...normalize(j),src:'swgoh.gg'},source)}
+async function ingestNorm(next,source,quiet){
+  if(!next.dcs?.length&&S.roster?.dcs?.length)next.dcs=S.roster.dcs;
   const ch=diff(S.roster,next);
   if(ch){S.changes=ch;LS.set('changes',ch)}
   S.roster=next;index();
@@ -420,7 +421,26 @@ async function ingest(j,source){
   const hp=histPoint(next),lh=S.hist.at(-1);
   if(!lh||lh.gp!==hp.gp||lh.r7!==hp.r7||lh.m15!==hp.m15){S.hist=mergeHist(S.hist,[hp]);LS.set('history',S.hist);if(DRIVE.on&&tokOk())setTimeout(()=>sync(false),300)}
   render();
-  toast(`Roster mis à jour (${source}) : ${chars().length} personnages.`+(ch?` ${ch.list.length} progression(s) depuis la dernière fois.`:''));
+  if(quiet)return;
+  toast(`Roster mis à jour (${source}) : ${chars().length} personnages.`+(ch?.list.length?` ${ch.list.length} progression(s) depuis la dernière fois.`:''));
+}
+/* ---------- Photo du roster de la nuit (GitHub Actions + Comlink) ---------- */
+const dataTime=R=>Date.parse(R?.player?.updated||0)||R?.fetched||0;
+async function nightly(code){
+  try{const r=await fetch(`data/player-${code}.json`,{cache:'no-cache'});if(!r.ok)return null;const j=await r.json();
+    if(!Array.isArray(j.units)||!j.player)return null;
+    return{dcs:[],player:j.player,units:j.units,fetched:Date.parse(j.updated)||Date.now(),src:'jeu'}}catch(e){return null}
+}
+async function loadNightly(){
+  const code=(S.set.ally||'').replace(/\D/g,'');if(code.length!==9)return;
+  try{const r=await fetch(`data/history-${code}.json`,{cache:'no-cache'});
+    if(r.ok){const pts=(await r.json()).points||[],before=JSON.stringify(S.hist);
+      S.hist=mergeHist(S.hist,pts);
+      if(JSON.stringify(S.hist)!==before){LS.set('history',S.hist);if(S.view==='hist')render();if(DRIVE.on&&tokOk())setTimeout(()=>sync(false),500)}}}catch(e){}
+  const n=await nightly(code);
+  if(n&&(!S.roster||(String(S.roster.player?.ally||'').replace(/\D/g,'')===code&&dataTime(n)>dataTime(S.roster)))){
+    await ingestNorm(n,'photo du jeu de la nuit');
+  }
 }
 function index(){S.byId=Object.fromEntries((S.roster?.units||[]).map(u=>[u.id,u]))}
 
@@ -431,8 +451,13 @@ async function update(){
   try{
     const r=await fetch(API(code),{cache:'no-store'});
     if(!r.ok)throw new Error('HTTP '+r.status);
-    await ingest(await r.json(),'swgoh.gg');
+    const j=await r.json(),n=await nightly(code);
+    // si la photo de la nuit est plus récente que swgoh.gg, on la garde
+    if(n&&dataTime(n)>Date.parse(j?.data?.last_updated||0))await ingestNorm(n,'photo du jeu de la nuit');
+    else await ingest(j,'swgoh.gg');
   }catch(e){
+    const n=await nightly(code);
+    if(n){await ingestNorm(n,'photo du jeu de la nuit, swgoh.gg injoignable');return}
     openSettings(true);
     toast("Mise à jour directe impossible ("+e.message+"). Utilise l'import manuel dans les réglages.",1);
   }finally{b.disabled=false;b.textContent='Mettre à jour'}
@@ -445,7 +470,7 @@ function renderHead(){
   const p=R.player,cs=chars();
   const d=new Date(p.updated||R.fetched);
   $('#who').textContent=`${p.name} · ${p.guild||'sans guilde'}`;
-  const sy=$('#sync');sy.hidden=false;sy.textContent='⟳ '+d.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});sy.title='Données swgoh.gg du '+d.toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'});
+  const sy=$('#sync');sy.hidden=false;sy.textContent='⟳ '+d.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});sy.title=(R.src==='jeu'?'Photo du jeu de la nuit du ':'Données swgoh.gg du ')+d.toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'});
   const prev=S.hist.length>1?S.hist.at(-2).gp:null;
   const k=[
     [kfmt(p.gp),'PG total',prev&&p.gp>prev?'+'+kfmt(p.gp-prev):''],
@@ -1168,7 +1193,7 @@ document.addEventListener('click',async e=>{
   const r=await idbGet('roster');
   if(r){S.roster=r;index()}
   render();
-  loadCatalog();loadJourney();loadDcData();
+  loadCatalog();loadJourney();loadDcData();loadNightly();
   if(DRIVE.on&&tokOk())sync(false);else showGate();
   setInterval(warnState,60000);
 })();
