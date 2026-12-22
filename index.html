@@ -71,6 +71,7 @@ nav.tabs button.on{color:var(--ink);border-color:var(--gold)}
     <button data-view="hist">Historique</button>
   </nav>
 </header>
+<div id="warn" hidden><button class="warnb" data-act="gatesync">⚠ Tes données ne sont pas synchronisées avec Google Drive : touche ici avant de modifier quoi que ce soit.</button></div>
 <div id="msg"></div>
 
 <style>
@@ -126,6 +127,14 @@ dialog::backdrop{background:#000a}
 .favbox label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 </style>
 <dialog id="dlg"></dialog>
+<dialog id="gate"><div class="gate">
+  <svg width="64" height="64" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 36 11v18L20 38 4 29V11z" fill="#1d2a45" stroke="#f5c542" stroke-width="2"/><path d="M20 10 28 15v10l-8 5-8-5V15z" fill="#f5c542" opacity=".85"/></svg>
+  <h2>Synchroniser l'Holocron</h2>
+  <p>Récupère la dernière version de tes favoris et escouades enregistrée sur Google Drive avant de commencer, pour ne rien écraser de ce que tu as modifié sur un autre appareil.</p>
+  <button class="btn pri" data-act="gatesync">Synchroniser avec Google Drive</button>
+  <button class="btn" data-act="gateskip">Continuer sans synchroniser</button>
+  <p class="mute" style="font-size:13px">Sans synchronisation, une modification faite ici pourrait remplacer celles faites sur un autre appareil.</p>
+</div></dialog>
 
 <style>
 .rows{display:grid;gap:8px}
@@ -308,6 +317,17 @@ dialog.wide{width:min(1100px,calc(100vw - 12px))}
 .cpn{margin:10px 0 0;font-size:14px;color:#c9d2e3;border-left:3px solid var(--gold);padding-left:8px}
 @media(max-width:600px){.cpu{grid-template-columns:repeat(3,minmax(0,1fr))}.cpi img,.cpe{width:56px;height:56px}.cpi b{font-size:13px}}
 </style>
+
+<style>
+#gate{width:min(440px,calc(100vw - 24px));text-align:center}
+#gate::backdrop{background:radial-gradient(circle at 50% 40%,#0f1a33ee,#000e)}
+.gate{padding:26px 22px;display:grid;gap:12px;justify-items:center}
+.gate h2{margin:0;font:800 22px Orbitron,sans-serif;letter-spacing:.05em;color:var(--gold)}
+.gate p{margin:0;font-size:15px}
+.gate .btn{width:100%}
+#warn{max-width:1240px;margin:10px auto 0;padding:0 16px}
+.warnb{width:100%;text-align:left;background:#3a2a07;border:1px solid var(--gold);color:#ffe7a3;border-radius:8px;padding:10px 14px;font-size:14px}
+</style>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
 <script>
@@ -399,7 +419,7 @@ async function ingest(j,source){
   S.roster=next;index();
   await idbSet('roster',next);
   const hp=histPoint(next),lh=S.hist.at(-1);
-  if(!lh||lh.gp!==hp.gp||lh.r7!==hp.r7||lh.m15!==hp.m15){S.hist=mergeHist(S.hist,[hp]);LS.set('history',S.hist);touch()}
+  if(!lh||lh.gp!==hp.gp||lh.r7!==hp.r7||lh.m15!==hp.m15){S.hist=mergeHist(S.hist,[hp]);LS.set('history',S.hist);if(DRIVE.on&&tokOk())setTimeout(()=>sync(false),300)}
   render();
   toast(`Roster mis à jour (${source}) : ${chars().length} personnages.`+(ch?` ${ch.list.length} progression(s) depuis la dernière fois.`:''));
 }
@@ -907,7 +927,7 @@ const DFILE='holocron-data.json';
 const DRIVE={tok:null,exp:0,fileId:LS.get('drive.file',null),on:LS.get('drive.on',false),dirty:LS.get('drive.dirty',false),busy:false,err:''};
 try{const t=JSON.parse(sessionStorage.getItem('holo.tok')||'null');if(t&&t[1]>Date.now()){DRIVE.tok=t[0];DRIVE.exp=t[1]}}catch(e){}
 S.meta=LS.get('meta',{upd:0,synced:0});
-function touch(){S.meta.upd=Date.now();LS.set('meta',S.meta);DRIVE.dirty=true;LS.set('drive.dirty',true);pushSoon();driveBadge()}
+function touch(){warnState();S.meta.upd=Date.now();LS.set('meta',S.meta);DRIVE.dirty=true;LS.set('drive.dirty',true);pushSoon();driveBadge()}
 save.favs=()=>{LS.set('favs',S.favs);touch()};
 save.sq=()=>{LS.set('squads',S.sq);touch()};
 save.set=()=>{LS.set('settings',S.set);touch()};
@@ -966,19 +986,21 @@ async function sync(interactive){
     const id=await findFile();
     const remote=id?await(await gfetch(`/drive/v3/files/${id}?alt=media`)).json().catch(()=>null):null;
     const rv=remote?.app==='holocron'?remote:null;
-    if(rv?.hist){const n=mergeHist(S.hist,rv.hist);if(n.length!==S.hist.length){S.hist=n;LS.set('history',n);DRIVE.dirty=true}}
-    if(rv&&first&&hasLocal()){
-      if(confirm(`Des favoris et escouades existent déjà sur ton Google Drive (enregistrés le ${new Date(rv.upd).toLocaleString('fr-FR')}).\n\nOK : les récupérer sur cet appareil.\nAnnuler : les remplacer par ceux de cet appareil.`)){applyRemote(rv);toast('Données récupérées depuis Google Drive.')}
-      else{await push();toast('Google Drive mis à jour avec cet appareil.')}
-    }else if(rv&&(rv.upd||0)>(S.meta.upd||0)){applyRemote(rv);toast('Favoris et escouades récupérés depuis Google Drive.')}
-    else if(!rv||DRIVE.dirty||(S.meta.upd||0)>(rv.upd||0)){await push()}
+    // l'historique se fusionne toujours (union des points), il ne compte pas comme une modification
+    const histExtra=rv?S.hist.some(h=>!(rv.hist||[]).some(r=>r.t===h.t)):S.hist.length>0;
+    if(rv?.hist){const n=mergeHist(S.hist,rv.hist);if(n.length!==S.hist.length){S.hist=n;LS.set('history',n)}}
+    if(rv&&first){
+      if(hasLocal()&&!confirm(`Des favoris et escouades existent déjà sur ton Google Drive (enregistrés le ${new Date(rv.upd).toLocaleString('fr-FR')}).\n\nOK : les récupérer sur cet appareil.\nAnnuler : les remplacer par ceux de cet appareil.`)){await push();toast('Google Drive mis à jour avec cet appareil.')}
+      else{applyRemote(rv);if(histExtra)await push();toast('Favoris et escouades récupérés depuis Google Drive.')}
+    }else if(rv&&(rv.upd||0)>(S.meta.upd||0)){applyRemote(rv);if(histExtra)await push();toast('Favoris et escouades récupérés depuis Google Drive.')}
+    else if(!rv||DRIVE.dirty||histExtra||(S.meta.upd||0)>(rv.upd||0)){await push()}
     else synced();
   }catch(e){DRIVE.err=e.message==='auth'?'':e.message;if(interactive&&e.message!=='auth')toast('Synchronisation Google Drive impossible : '+e.message,1)}
   finally{DRIVE.busy=false;driveBadge()}
 }
 let pushT;
 function pushSoon(){if(!DRIVE.on)return;clearTimeout(pushT);pushT=setTimeout(async()=>{if(!tokOk()||DRIVE.busy)return;DRIVE.busy=true;driveBadge();try{await push()}catch(e){DRIVE.err=e.message==='auth'?'':e.message}finally{DRIVE.busy=false;driveBadge()}},1500)}
-function driveBadge(){
+function driveBadge(){warnState();
   const b=$('#bDrive');if(!b)return;
   b.hidden=!GCLIENT;
   let t,c='';
@@ -990,7 +1012,12 @@ function driveBadge(){
   b.textContent=t;b.className='btn '+c;
   b.title=DRIVE.on?`Dernière synchro : ${S.meta.synced?new Date(S.meta.synced).toLocaleString('fr-FR'):'jamais'}`:'Garder favoris et escouades sur Google Drive';
 }
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&DRIVE.dirty&&tokOk()&&!DRIVE.busy)push().catch(()=>{})});
+addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'&&DRIVE.dirty&&tokOk()&&!DRIVE.busy)push().catch(()=>{});
+  if(document.visibilityState==='visible'&&DRIVE.on){if(tokOk()&&!DRIVE.busy)sync(false);else warnState()}
+});
+function warnState(){const w=$('#warn');if(w)w.hidden=!(DRIVE.on&&!tokOk()&&!$('#gate').open)}
+function showGate(){if(!DRIVE.on||tokOk())return;const g=$('#gate');if(!g.open)g.showModal();warnState()}
 
 /* ---------- Rendu et événements ---------- */
 function render(){
@@ -1067,6 +1094,8 @@ document.addEventListener('click',async e=>{
     case 'paste':{const v=$('#spaste').value.trim();if(!v)break;try{await ingest(JSON.parse(v),'import manuel');$('#dlg').close()}catch(err){toast('Import impossible : '+err.message,1)}break}
     case 'file':fileKind=b.dataset.kind;$('#fileIn').click();break;
     case 'export':exportBackup();break;
+    case 'gatesync':{const g=$('#gate');if(g.open)g.close();sync(true).then(()=>{warnState();if(tokOk())update()});break}
+    case 'gateskip':$('#gate').close();warnState();break;
     case 'copyview':openCopy();break;
     case 'cpdone':setCopyDone(b.closest('[data-sq]').dataset.sq,b.checked);break;
     case 'cpreset':{const all=LS.get('copydone',{});delete all[curTab().id];LS.set('copydone',all);openCopy();break}
@@ -1087,7 +1116,8 @@ document.addEventListener('click',async e=>{
   if(r){S.roster=r;index()}
   render();
   loadCatalog();loadJourney();loadDcData();
-  if(DRIVE.on&&tokOk())sync(false);
+  if(DRIVE.on&&tokOk())sync(false);else showGate();
+  setInterval(warnState,60000);
 })();
 }
 </script>
