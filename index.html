@@ -1036,45 +1036,22 @@ function renderGac(){
 }
 
 /* C7 — repérage de l'adversaire */
-function probTeams(R,size){
-  const used=new Set(),ch=R.units.filter(u=>u.ct===1);
-  const leads=ch.filter(u=>META[u.id]?.lead).sort((a,b)=>(b.gl-a.gl)||b.gp-a.gp);
-  const out=[];
-  for(const L of leads){
-    if(used.has(L.id))continue;
-    const lc=new Set((META[L.id]?.cats||[]).filter(c=>!GENERIC.has(c)));
-    const mates=ch.filter(u=>u.id!==L.id&&!used.has(u.id)&&!(u.gl&&L.gl)).map(u=>({u,k:(META[u.id]?.cats||[]).filter(c=>lc.has(c)).length})).filter(x=>x.k>0)
-      .sort((a,b)=>b.k-a.k||b.u.gp-a.u.gp).slice(0,size-1).map(x=>x.u);
-    if(mates.length<size-1&&!L.gl)continue;
-    const team=[L,...mates];team.forEach(u=>used.add(u.id));
-    out.push({lead:L,team,gp:team.reduce((a,u)=>a+u.gp,0)});
-  }
-  return out.sort((a,b)=>(b.lead.gl-a.lead.gl)||b.gp-a.gp).slice(0,size===3?15:12);
-}
 const rosterKpi=R=>{const ch=R.units.filter(u=>u.ct===1);return{gp:R.player.gp||ch.reduce((a,u)=>a+u.gp,0),gl:ch.filter(u=>u.gl).length,r7:ch.filter(u=>(u.relic??-1)>=7).length,r9:ch.filter(u=>(u.relic??-1)>=9).length,s300:ch.filter(u=>(u.st[5]||0)>=300).length}};
 function ctrStats(leadId,fmt){const L=Object.values(S.gac.ctr).filter(c=>c.op?.[0]===leadId&&(!fmt||c.fmt===fmt));const w=L.filter(c=>c.res==='W').length;return{n:L.length,w,l:L.length-w,list:L}}
 function renderScout(){
-  const R=S.scout,me=S.roster;
-  let h=`<div class="filters" style="margin:0 0 12px"><input id="scode" inputmode="numeric" placeholder="Code allié de l'adversaire" value="${esc(S.opp.code)}" style="flex:0 1 220px" aria-label="Code allié adverse">
-    <button class="btn pri" data-act="scload">Analyser</button>
-    <select id="gfmt" aria-label="Format">${Object.entries(FMT).map(([k,f])=>opt(k,f.n,S.gfmt)).join('')}</select></div>`;
-  if(!R){$('#gbody').innerHTML=h+`<div class="empty">Entre le code allié de ton adversaire de la manche (visible sur son profil en jeu) pour voir ses équipes probables face aux tiennes.</div>`;return}
+  const R=S.scout,me=S.roster,code=esc(S.opp.code);
+  let h=`<div class="filters" style="margin:0 0 12px"><input id="scode" inputmode="numeric" placeholder="Code allié de l'adversaire" value="${code}" style="flex:0 1 220px" aria-label="Code allié adverse">
+    <button class="btn pri" data-act="scload">Analyser</button></div>`;
+  if(!R){$('#gbody').innerHTML=h+`<div class="empty">Entre le code allié de ton adversaire de la manche (visible sur son profil en jeu) pour comparer vos comptes et ouvrir ses dernières défenses GAC sur swgoh.gg.</div>`;return}
   const a=rosterKpi(me),b=rosterKpi(R),cmp=(l,x,y,f=v=>v)=>`<div class="stat"><span class="mute">${l}</span><b>${f(y)}</b><small class="${y>x?'bad':y<x?'good':''}">toi ${f(x)}</small></div>`;
-  const teams=probTeams(R,FMT[S.gfmt].size);
-  const mySq=(tabById(FMT[S.gfmt].tab)?.squads||[]).filter(s=>s.units.some(Boolean));
-  h+=`<section class="goal"><div class="gh"><div><b class="cond" style="font-size:20px">${esc(R.player.name)}</b> <span class="mute">${esc(R.player.guild||'')}</span></div><a class="btn sm" href="https://swgoh.gg/p/${esc(S.opp.code)}/" target="_blank" rel="noopener">Profil swgoh.gg ↗</a></div>
+  h+=`<section class="goal"><div class="gh"><div><b class="cond" style="font-size:20px">${esc(R.player.name)}</b> <span class="mute">${esc(R.player.guild||'')}</span></div>
+    <span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn pri sm" href="https://swgoh.gg/p/${code}/gac-history/" target="_blank" rel="noopener">Ses dernières défenses sur swgoh.gg ↗</a><a class="btn sm" href="https://swgoh.gg/p/${code}/" target="_blank" rel="noopener">Profil ↗</a></span></div>
     <div class="statg">${cmp('PG',a.gp,b.gp,kfmt)}${cmp('GL',a.gl,b.gl)}${cmp('R7+',a.r7,b.r7)}${cmp('R9+',a.r9,b.r9)}${cmp('Vitesse 300+',a.s300,b.s300)}</div></section>`;
+  const gls=R.units.filter(u=>u.ct===1&&u.gl).sort((x,y)=>y.gp-x.gp);
+  if(gls.length)h+=`<h3 class="gsec">Galactic Legends</h3><div class="gms">${gls.map(u=>mini(u.id,u)).join('')}</div>`;
   const caps=R.units.filter(u=>u.ct===2&&isCap(u.id)).sort((x,y)=>y.gp-x.gp);
   if(caps.length)h+=`<h3 class="gsec">Vaisseaux amiraux</h3><div class="tags">${caps.map(u=>`<span class="tag">${esc(u.name)} · ${u.stars}★</span>`).join('')}</div>`;
-  h+=`<h3 class="gsec">Équipes probables (${FMT[S.gfmt].n})</h3><p class="count">Estimation à partir de ses chefs et des persos de même faction les plus puissants. Sa vraie défense peut différer.</p><div class="rows">`;
-  h+=teams.map(T=>{const st=ctrStats(T.lead.id,S.gfmt),best=Object.entries(st.list.reduce((m,c)=>{const k=c.me?.[0]||'';(m[k]??=[0,0])[c.res==='W'?0:1]++;return m},{})).sort((x,y)=>y[1][0]-x[1][0]).slice(0,3);
-    const lspd=Math.round(T.lead.st[5]||0);
-    return `<div class="goal gteam"><div class="gh"><div><b>${esc(T.lead.name)}</b> <span class="mute">${kfmt(T.gp)} PG · chef ⚡${lspd}</span></div>
-      <span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn sm" href="${CTR_URL(T.lead.id)}" target="_blank" rel="noopener">Contres swgoh.gg ↗</a><button class="btn sm" data-act="ctrnew" data-op="${esc(T.team.map(u=>u.id).join(','))}">Noter un combat</button><button class="btn sm" data-act="plres" data-op="${esc(T.lead.id)}">Réserver un contre</button></span></div>
-      <div class="gms">${T.team.map(u=>mini(u.id,u)).join('')}</div>
-      <div class="mute" style="font-size:13px;margin-top:6px">${st.n?`Ton carnet : ${st.w} victoire${st.w>1?'s':''}, ${st.l} défaite${st.l>1?'s':''}${best.length?' · meilleur(s) : '+best.map(([id,[w,l]])=>`${esc(uname(id))} (${w}-${l})`).join(', '):''}`:'Pas encore de combat noté contre ce chef.'}
-      ${mySq.length?` · plus rapides que son chef : ${mySq.filter(s=>{const l=S.byId[s.units.find(Boolean)];return l&&Math.round(l.st[5]||0)>lspd}).map(s=>esc(s.name)).join(', ')||'aucune de tes escouades'}`:''}</div></div>`}).join('')||'<div class="empty">Aucun chef repéré.</div>';
-  $('#gbody').innerHTML=h+'</div>';
+  $('#gbody').innerHTML=h;
 }
 async function loadScout(){
   const code=(S.opp.code||'').replace(/\D/g,'');
@@ -1143,16 +1120,15 @@ function renderPlan(){
   const P=curPlan(),F=FMT[S.gfmt],T=tabById(F.tab),FT=tabById('gacf');
   const sqOpt=(t,cur)=>`<option value="">—</option>`+(t?.squads||[]).filter(s=>s.units.some(Boolean)).map(s=>`<option value="${esc(s.id)}" ${s.id===cur?'selected':''}>${esc(s.name)} · ${esc(uname(s.units.find(Boolean)))}</option>`).join('');
   const U=planUsage(P),free=chars().length-[...U.used].filter(id=>S.byId[id]?.ct===1).length;
-  const leads=S.scout?probTeams(S.scout,F.size).map(t=>t.lead.id):[];
   $('#gbody').innerHTML=`<div class="filters" style="margin:0 0 12px"><select id="gfmt" aria-label="Format">${Object.entries(FMT).map(([k,f])=>opt(k,f.n,S.gfmt)).join('')}</select>
-    <button class="btn sm" data-act="plclr">Vider le plan</button><span class="mute">${S.scout?'Adversaire : '+esc(S.scout.player.name):'Charge ton adversaire dans l\'onglet « Adversaire » pour préremplir ses chefs.'}</span></div>
+    <button class="btn sm" data-act="plclr">Vider le plan</button><span class="mute">${S.scout?'Adversaire : '+esc(S.scout.player.name):''}</span></div>
     ${U.dup.length||U.sqdup.length?`<div class="note err" style="margin-bottom:12px"><b>Attention, persos utilisés deux fois :</b><ul style="margin:6px 0 0;padding-left:18px">${U.sqdup.map(n=>`<li>escouade « ${esc(n)} » placée plusieurs fois</li>`).join('')}${U.dup.map(([id,w])=>`<li><b>${esc(uname(id))}</b> : ${[...w].map(esc).join(' · ')}</li>`).join('')}</ul></div>`:`<div class="note" style="margin-bottom:12px">Aucun perso en double. ${free} perso${free>1?'s':''} encore libre${free>1?'s':''}.</div>`}
     <h3 class="gsec">Défense</h3><p class="count">Les escouades viennent de tes onglets ${esc(T?.name||F.n)} et ${esc(FT?.name||'Flotte GAC')}. Ajuste le nombre d'emplacements par zone selon ta ligue.</p>
     <div class="zones">${ZONES.map(([z,l])=>{const n=+P.n[z]||0,arr=P.def[z]||[];return `<section class="goal"><div class="gh"><b>${l}</b><label class="mute">emplacements <input type="number" min="0" max="8" value="${n}" data-zone="${z}" class="zn" style="width:60px"></label></div>
       ${Array.from({length:n},(_,i)=>`<select class="zsel" data-zone="${z}" data-i="${i}" aria-label="${l} ${i+1}">${sqOpt(z==='fleet'?FT:T,arr[i])}</select>`).join('')}</section>`}).join('')}</div>
     <h3 class="gsec">Contres réservés pour l'attaque</h3>
     <div class="rows">${P.off.map((o,i)=>{const r=sqById(o.sq),st=ctrStats(o.op,S.gfmt);return `<div class="frow">${mini(o.op)}<div><b>contre ${esc(uname(o.op))}</b>${st.n?` <span class="mute">(carnet ${st.w}-${st.l})</span>`:''}<br><select class="osel" data-i="${i}" aria-label="Mon contre">${sqOpt(T,o.sq)}</select></div><button class="ib" data-act="ploffrm" data-i="${i}" aria-label="Retirer">✕</button></div>`}).join('')||'<p class="mute">Aucun contre réservé.</p>'}</div>
-    <div class="filters" style="margin-top:10px"><input list="dlu" id="pop" placeholder="Chef adverse à contrer" aria-label="Chef adverse">${leads.length?`<select id="popl" aria-label="Ses chefs probables"><option value="">ou un de ses chefs probables…</option>${leads.map(id=>`<option value="${esc(id)}">${esc(uname(id))}</option>`).join('')}</select>`:''}<button class="btn" data-act="ploffadd">Réserver</button></div>`;
+    <div class="filters" style="margin-top:10px"><input list="dlu" id="pop" placeholder="Chef adverse à contrer" aria-label="Chef adverse"><button class="btn" data-act="ploffadd">Réserver</button></div>`;
 }
 function planTouch(){curPlan().u=Date.now();gacSave()}
 function addReserve(op){if(!op){toast('Choisis le chef adverse.',1);return}const P=curPlan();if(P.off.some(o=>o.op===op)){toast('Un contre est déjà réservé pour ce chef.',1);return}
@@ -1171,9 +1147,8 @@ document.addEventListener('click',e=>{
     case 'ctredit':openCtr(b.dataset.id);break;
     case 'ctrdel':{const c=S.gac.ctr[b.dataset.id];if(!c||!confirm(`Supprimer ce combat contre ${uname(c.op?.[0])} ?`))break;delete S.gac.ctr[c.id];S.del.ctr[c.id]=Date.now();gacSave();renderCtr();break}
     case 'ctrsave':saveCtr();break;
-    case 'plres':addReserve(b.dataset.op);S.gtab='plan';renderGac();toast('Contre réservé dans ton plan de manche : choisis ton escouade.');break;
     case 'plclr':if(confirm('Vider la défense et les contres réservés de ce plan ?')){const P=curPlan();P.def={};P.off=[];planTouch();renderPlan()}break;
-    case 'ploffadd':{const op=$('#popl')?.value||idByName($('#pop')?.value);addReserve(op);renderPlan();break}
+    case 'ploffadd':{const op=idByName($('#pop')?.value);addReserve(op);renderPlan();break}
     case 'ploffrm':curPlan().off.splice(+b.dataset.i,1);planTouch();renderPlan();break;
   }
 });
