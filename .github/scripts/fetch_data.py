@@ -19,6 +19,11 @@ def post(path, body, timeout=600):
         return json.load(r)
 
 
+def get(path, timeout=120):
+    with urllib.request.urlopen(BASE + path, timeout=timeout) as r:
+        return json.load(r)
+
+
 def save(name, obj):
     with open(os.path.join("data", name), "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
@@ -158,7 +163,162 @@ if ALLY:
             dcs.append({"id": d.get("id"), "set": d.get("setId"), "setName": clean(L.get(s.get("displayName", ""), "")),
                         "icon": tex(s.get("icon")), "exp": int(s.get("expirationTimeMs") or 0), "focused": bool(d.get("focused")),
                         "lvl": len(d.get("affix", [])), "aff": aff})
-        save(f"datacrons-{ALLY}.json", {"updated": NOW, "ally": ALLY, "datacrons": dcs})
+        # noms lisibles des stats (secours pour les types que l'appli ne connaît pas)
+        statNames = {}
+        try:
+            us = get("/enums").get("UnitStat", {})
+            inv = {v: k for k, v in us.items()}
+            for d in dcs:
+                for a in d["aff"]:
+                    n = inv.get(a.get("stat")) if a["k"] == "s" else None
+                    if n:
+                        statNames[a["stat"]] = re.sub(r"^UNIT_?STAT_?", "", n, flags=re.I).replace("_", " ").title()
+        except Exception as e:  # noqa: BLE001
+            print("enums : erreur", e)
+        save(f"datacrons-{ALLY}.json", {"updated": NOW, "ally": ALLY, "statNames": statNames, "datacrons": dcs})
+        print("statNames", statNames)
         print("datacrons", len(dcs))
     except Exception as e:  # noqa: BLE001
         print("datacrons : erreur", e)
+
+# ---------- Photo quotidienne du roster (B4) ----------
+STATS_URL = os.environ.get("STATS", "http://localhost:3223")
+MODSTAT = {1: "Health", 5: "Speed", 16: "Critical Damage", 17: "Potency", 18: "Tenacity", 28: "Protection",
+           41: "Offense", 42: "Defense", 48: "Offense", 49: "Defense", 52: "Accuracy", 53: "Critical Chance",
+           54: "Critical Avoidance", 55: "Health", 56: "Protection"}
+MODPCT = {16, 17, 18, 48, 49, 52, 53, 54, 55, 56}
+
+
+def mod_stat(s):
+    st = (s or {}).get("stat") or {}
+    sid = st.get("unitStatId")
+    v = float(st.get("statValueDecimal") or 0)
+    if sid in MODPCT:
+        disp = f"{v / 100:.2f}".rstrip("0").rstrip(".") + "%"
+    else:
+        disp = str(int(v // 10000)) if sid == 5 else f"{v / 10000:.0f}"
+    return [MODSTAT.get(sid, f"Stat {sid}"), disp]
+
+
+def calc_stats(player):
+    """Stats et PG calculés par swgoh-stats (calculateur de Crinolo). None si le service n'est pas joignable."""
+    body = json.dumps([player]).encode()
+    for _ in range(60):
+        try:
+            req = urllib.request.Request(STATS_URL + "/api?flags=gameStyle,calcGP,statIDs", data=body,
+                                         headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return json.load(r)[0]
+        except Exception as e:  # noqa: BLE001
+            print("attente de swgoh-stats…", str(e)[:120])
+            time.sleep(10)
+    return None
+
+
+if ALLY:
+    try:
+        p = post("/player", {"payload": {"allyCode": ALLY}, "enums": False})
+        UDEF = {}
+        for u in C.get("units", []):
+            if u.get("rarity") == 7:
+                UDEF[u["baseId"]] = u
+        SK = {s["id"]: s for s in C.get("skill", [])}
+        AB = {a["id"]: a for a in C.get("ability", [])}
+        SM = {m["id"]: m for m in C.get("statMod", [])}
+        GLS = {j["id"] for j in journey if j["gl"]}
+        cs = calc_stats(p)
+        withstats = bool(cs)
+        byid = {}
+        if cs:
+            for ru in cs.get("rosterUnit", []):
+                byid[ru.get("id")] = ru
+        units_out = []
+        for ru in p.get("rosterUnit", []):
+            bid = ru["definitionId"].split(":")[0]
+            d = UDEF.get(bid, {})
+            meta_u = out["chars"].get(bid) or out["ships"].get(bid) or {}
+            ct = d.get("combatType") or (2 if bid in out["ships"] else 1)
+            have = {s["id"]: s.get("tier", -1) for s in ru.get("skill", [])}
+            ab = []
+            z = o = 0
+            for ref in d.get("skillReference", []) + [r for c in d.get("crew", []) for r in c.get("skillReference", [])]:
+                sk = SK.get(ref.get("skillId"))
+                if not sk:
+                    continue
+                tiers = sk.get("tier", [])
+                cur = have.get(sk["id"], -2)  # niveau = tier + 2 ; absent = niveau 1
+                isz = any(t.get("isZetaTier") for t in tiers)
+                iso = any(t.get("isOmicronTier") for t in tiers)
+                zl = any(t.get("isZetaTier") for i, t in enumerate(tiers) if i <= cur)
+                ol = any(t.get("isOmicronTier") for i, t in enumerate(tiers) if i <= cur)
+                z += zl
+                o += ol
+                ab.append({"n": clean(L.get(AB.get(sk.get("abilityReference"), {}).get("nameKey", ""), sk["id"])),
+                           "t": max(cur + 2, 1), "m": len(tiers) + 1, "z": isz, "zl": zl, "o": iso, "ol": ol})
+            mods = []
+            for m in ru.get("equippedStatMod", []):
+                dm = SM.get(m.get("definitionId"), {})
+                did = str(m.get("definitionId", "000"))
+                mods.append({"slot": dm.get("slot") or int(did[2]) + 1, "set": int(dm.get("setId") or did[0]),
+                             "rar": dm.get("rarity") or int(did[1]), "lvl": m.get("level"), "tier": m.get("tier"),
+                             "pri": mod_stat(m.get("primaryStat")),
+                             "sec": [mod_stat(s) + [s.get("statRolls") or 1] for s in m.get("secondaryStat", [])]})
+            mods.sort(key=lambda x: x["slot"])
+            rel = (ru.get("relic") or {}).get("currentTier")
+            gear = ru.get("currentTier") or 1
+            st = {}
+            gp = 0
+            c = byid.get(ru.get("id"))
+            if c:
+                fin = (c.get("stats") or {}).get("final", {})
+                for k in ("1", "5", "6", "7", "28", "16", "17", "18", "14", "15", "8", "9"):
+                    if k in fin:
+                        v = fin[k] * (100 if k in ("14", "15", "8", "9") else 1)
+                        st[k] = round(v, 4)
+                gp = int(c.get("gp") or 0)
+            units_out.append({"id": bid, "name": meta_u.get("name") or bid, "ct": ct, "stars": ru.get("currentRarity"),
+                              "lvl": ru.get("currentLevel"), "gear": gear,
+                              "relic": rel - 2 if gear >= 13 and rel is not None and rel >= 2 else None, "era": 0, "gp": gp,
+                              "gl": bid in GLS or "galactic_legend" in (d.get("categoryId") or []),
+                              "ult": bool(ru.get("purchasedAbilityId")), "z": z, "o": o, "ab": ab, "st": st, "mods": mods})
+        units_out.sort(key=lambda u: u["id"])
+        pstat = {s.get("nameKey"): int(s.get("value") or 0) for s in p.get("profileStat", [])}
+        gp = pstat.get("STAT_GALACTIC_POWER_ACQUIRED_NAME") or sum(u["gp"] for u in units_out)
+        pr = p.get("playerRating") or {}
+        player = {"name": p.get("name"), "ally": int(ALLY), "gp": gp,
+                  "cgp": pstat.get("STAT_CHARACTER_GALACTIC_POWER_ACQUIRED_NAME"),
+                  "sgp": pstat.get("STAT_SHIP_GALACTIC_POWER_ACQUIRED_NAME"), "guild": p.get("guildName"),
+                  "league": (pr.get("playerRankStatus") or {}).get("leagueId"),
+                  "sr": (pr.get("playerSkillRating") or {}).get("skillRating"), "updated": NOW}
+        if withstats:
+            # une unité par ligne : petits écarts dans l'historique git
+            with open(os.path.join("data", f"player-{ALLY}.json"), "w", encoding="utf-8") as f:
+                f.write('{"updated":%s,"source":"comlink","player":%s,"units":[\n' % (json.dumps(NOW), json.dumps(player, ensure_ascii=False)))
+                f.write(",\n".join(json.dumps(u, ensure_ascii=False, separators=(",", ":")) for u in units_out))
+                f.write("\n]}\n")
+        else:
+            print("roster : stats indisponibles, photo du roster non écrite")
+        # point d'historique quotidien
+        chars_ = [u for u in units_out if u["ct"] == 1]
+        m15 = sum(1 for u in chars_ for m in u["mods"] if not (m["slot"] == 3 and m["pri"][0] == "Speed")
+                  and any(s[0] == "Speed" and float(s[1]) >= 15 for s in m["sec"]))
+        pt = {"t": int(time.time() * 1000), "gp": gp, "r7": sum(1 for u in chars_ if (u["relic"] or -1) >= 7),
+              "gl": sum(1 for u in chars_ if u["gl"]), "m15": m15}
+        hp = os.path.join("data", f"history-{ALLY}.json")
+        try:
+            hist = json.load(open(hp, encoding="utf-8")).get("points", [])
+        except Exception:  # noqa: BLE001
+            hist = []
+        day = time.strftime("%Y-%m-%d", time.gmtime(pt["t"] / 1000))
+        hist = [h for h in hist if time.strftime("%Y-%m-%d", time.gmtime(h["t"] / 1000)) != day] + [pt]
+        save(f"history-{ALLY}.json", {"updated": NOW, "ally": ALLY, "points": hist[-800:]})
+        print("roster", len(units_out), "unités, stats", withstats, "| point", pt)
+        for u in units_out:
+            if u["id"] in ("GLREY", "JEDIMASTERKENOBI", "SUPREMELEADERKYLOREN", "BADBATCHHUNTER", "COMMANDERLUKESKYWALKER"):
+                print("  ", u["id"], u["stars"], u["gear"], u["relic"], "z", u["z"], "o", u["o"], "gp", u["gp"], "st", u["st"].get("5"), u["st"].get("1"),
+                      "mods", [(m["slot"], m["set"], m["rar"], m["pri"], m["sec"][:2]) for m in u["mods"][:2]])
+        print("PG calculé", sum(u["gp"] for u in units_out), "PG profil", gp)
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        print("roster : erreur", e)

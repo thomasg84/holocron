@@ -1,4 +1,4 @@
-name: Catalogue des unités
+name: Données du jeu et du roster
 
 on:
   schedule:
@@ -27,13 +27,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Démarre le calculateur de stats
+        run: |
+          docker run -d --name swgoh-stats --network ${{ job.services.comlink.network }} \
+            -e NODE_ENV=production -e PORT=3223 -e CLIENT_URL=http://comlink:3000 \
+            -p 3223:3223 ghcr.io/swgoh-utils/swgoh-stats:latest
       - name: Lit les données du jeu
         env:
           ALLY: "439171553"
         run: python .github/scripts/fetch_data.py
+      - name: Journal du calculateur
+        if: always()
+        run: docker logs --tail 40 swgoh-stats || true
       - name: Publie si changement
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
-          if git diff --cached --quiet; then echo "Aucun changement"; else git commit -m "Données : catalogue des unités" && git pull --rebase -q && git push; fi
+          if git diff --cached --quiet; then echo "Aucun changement"; else git commit -m "Données : jeu et roster du jour" && git pull --rebase -q && git push; fi
